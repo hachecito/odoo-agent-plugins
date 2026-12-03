@@ -73,7 +73,7 @@ Local development without installing, from the repository root: `claude --plugin
 |---|---|
 | `confirm` (default) | nothing: every push to staging and every JavaScript in Chrome ask for confirmation |
 | `auto` | the plain `git push origin <staging>` |
-| `yolo` | also: push to staging with tags, JavaScript in Chrome on allowed domains, Claude in Chrome tools, the plugin scripts (`run-state`, `notes`, `report`, `hotpatch`, `oap.js`, `tasks.js`…, only from the plugin's real folder) and `ssh` to `*.dev.odoo.com` builds (any remote command outside the denied list, including tests that write to the staging database; locally only filters such as `grep` or `tail`) |
+| `yolo` | also: push to staging with tags, JavaScript in Chrome on allowed domains, Claude in Chrome tools, the plugin scripts (`run-state`, `report`, `hotpatch`, `oap.js`, `tasks.js`…, only from the plugin's real folder) and `ssh` to `*.dev.odoo.com` builds (any remote command outside the denied list, including tests that write to the staging database; locally only filters such as `grep` or `tail`) |
 
 At **any** level these still ask: config changes, pushes to other branches, navigation to non-allowed domains, push-related `git remote`/`git config` and anything the guard cannot analyse. Still **denied**: production, force push, `--all` and the like, dangerous commands on the build and other browser MCPs. The `deny`/`ask` permission rules in the user's `settings.json` are also always respected (the hook cannot skip them). Outside a task, `yolo` approves nothing.
 
@@ -85,19 +85,17 @@ All plugin state lives in `.oap/` (Odoo Agent Plugins), at the repo root:
 .oap/
   memory/                   project memory (oap-memory): entries/<category>/<id>.md + derived _index/
   memory-session.json       memory session of the current task (oap-memory)
-  memory.md.migrated        old memory file, kept after the migration
-  backups/                  copies taken before each migration
   oap-browser/
     config.json            staging branch, production branches, SSH, autonomy
     run.json               state and evidence of the current task
     throttle.json          browser polling pace during the build
 ```
 
-`config.js init` adds `.oap/` to `.git/info/exclude` (local exclusion; the client's `.gitignore` is not touched). If the repo comes from an older version (`.claude/oap-browser*.json`), `config.js migrate` moves the files, converts the old notes to `memory.md` (through oap-memory) and excludes `.oap/`.
+`config.js init` adds `.oap/` to `.git/info/exclude` (local exclusion; the client's `.gitignore` is not touched).
 
 ### Memory
 
-The memory is the [oap-memory](../oap-memory/README.md) plugin, installed with this one as a dependency. Each task opens a memory session (`mem.js session start`), reads ~1,500 tokens of context (`mem.js context`), records what it learns (`mem.js add`, verified with a proof) and closes the session; the report's **Knowledge** section lists what was added and promoted to global knowledge, with how to undo each promotion. `scripts/mem.js` runs oap-memory's `knowledge.js` (`mem.js notes ...` for the old notes). `config.js validate` warns about a project memory in the old format and `setup` offers the migration.
+The memory is the [oap-memory](../oap-memory/README.md) plugin, installed with this one as a dependency. Each task opens a memory session (`mem.js session start`), reads ~1,500 tokens of context (`mem.js context`), records what it learns (`mem.js add`, verified with a proof) and closes the session; the report's **Knowledge** section lists what was added and promoted to global knowledge, with how to undo each promotion. `scripts/mem.js` runs oap-memory's `knowledge.js`.
 
 ## Quick patch test (no push)
 

@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 'use strict';
 // Task folders of oap-squad: .oap/oap-squad/tasks/<AAAAMMDD-slug>/{task,plan,hallazgos}.md plus a one-line-per-task index.
-// Usage: node tasks.js new --title "..." [--from task.md] | status <id> <status> | list | migrate   [--dir path]
+// Usage: node tasks.js new --title "..." [--from task.md] | status <id> <status> | list   [--dir path]
 const fs = require('fs');
 const path = require('path');
 
-const STATUSES = ['in-progress', 'completed', 'blocked', 'abandoned', 'migrated'];
-// Spanish statuses from earlier versions are still accepted and mapped to English.
-const LEGACY_STATUSES = { 'en-curso': 'in-progress', completada: 'completed', bloqueada: 'blocked', abandonada: 'abandoned', migrada: 'migrated' };
+const STATUSES = ['in-progress', 'completed', 'blocked', 'abandoned'];
 const INDEX_HEADER = '# Squad tasks\n\nOne line per task: id · status · title. Each task folder holds task.md, aclaraciones.md (clarifications), plan.md and hallazgos.md (findings).\n\n';
 const LINE_RE = /^- (\S+) · (\S+) · (.*)$/;
 const FINDINGS_HEADER = '# Task findings\n\nDetails that only apply to this task. Reusable lessons go to the project memory (knowledge.js add).\n\n';
@@ -124,59 +122,16 @@ function newTask(root, task) {
  * Change the status of an indexed task.
  * @param {string} root - repo root
  * @param {string} id - task id
- * @param {string} status - one of STATUSES (or a legacy Spanish status)
+ * @param {string} status - one of STATUSES
  * @returns {boolean} true if updated
  */
 function setStatus(root, id, status) {
-  status = LEGACY_STATUSES[status] || status;
   const entries = readIndex(root);
   const hit = entries.find((e) => e.id === id);
   if (!hit || !STATUSES.includes(status)) return false;
   hit.status = status;
   writeIndex(root, entries);
   return true;
-}
-
-/**
- * Title of a task file: its first "# " heading.
- * @param {string} file - task.md path
- * @returns {string|null} title, or null if there is no heading
- */
-function taskTitle(file) {
-  const m = /^#\s+(.+?)\s*$/m.exec(fs.readFileSync(file, 'utf8'));
-  return m ? m[1].slice(0, 120) : null;
-}
-
-/**
- * Move the 0.1.0 layout (tasks/*.md and a shared plan.md) into task folders.
- * @param {string} root - repo root
- * @returns {{moved: string[], plan: string|null}} moved task ids and where plan.md went
- */
-function migrate(root) {
-  const dir = tasksDir(root);
-  const entries = readIndex(root);
-  const moved = [];
-  if (fs.existsSync(dir)) {
-    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md') && x !== 'index.md').sort()) {
-      const id = f.replace(/\.md$/, '');
-      if (fs.existsSync(path.join(dir, id))) continue;
-      fs.mkdirSync(path.join(dir, id));
-      fs.renameSync(path.join(dir, f), path.join(dir, id, 'task.md'));
-      writeFileAtomic(path.join(dir, id, 'hallazgos.md'), FINDINGS_HEADER);
-      if (!entries.some((e) => e.id === id)) entries.push({ id, status: 'migrated', title: taskTitle(path.join(dir, id, 'task.md')) || id.replace(/^\d{8}-/, '').replace(/-/g, ' ') });
-      moved.push(id);
-    }
-  }
-  let plan = null;
-  const oldPlan = path.join(root, '.oap', 'oap-squad', 'plan.md');
-  const last = fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => fs.statSync(path.join(dir, x)).isDirectory()).sort().pop() : null;
-  if (fs.existsSync(oldPlan) && last) {
-    const target = path.join(dir, last, fs.existsSync(path.join(dir, last, 'plan.md')) ? 'plan-previous.md' : 'plan.md');
-    fs.renameSync(oldPlan, target);
-    plan = path.relative(root, target);
-  }
-  writeIndex(root, entries);
-  return { moved, plan };
 }
 
 /**
@@ -216,17 +171,12 @@ function main() {
   } else if (cmd === 'list') {
     const entries = readIndex(root);
     console.log(entries.length ? entries.map((e) => `${e.id} · ${e.status} · ${e.title}`).join('\n') : 'No tasks.');
-  } else if (cmd === 'migrate') {
-    const res = migrate(root);
-    res.moved.forEach((id) => console.log(`Moved to folder: ${id}`));
-    if (res.plan) console.log(`plan.md moved to ${res.plan}`);
-    if (!res.moved.length && !res.plan) console.log('Nothing to migrate.');
   } else {
-    console.error('Usage: tasks.js new --title "..." [--from task.md] | status <id> <status> | list | migrate  [--dir path]');
+    console.error('Usage: tasks.js new --title "..." [--from task.md] | status <id> <status> | list  [--dir path]');
     process.exit(1);
   }
 }
 
 if (require.main === module) main();
 
-module.exports = { slugify, newTask, setStatus, readIndex, migrate, findRoot, STATUSES };
+module.exports = { slugify, newTask, setStatus, readIndex, findRoot, STATUSES };

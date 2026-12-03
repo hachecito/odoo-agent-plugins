@@ -1,19 +1,8 @@
 #!/usr/bin/env node
 'use strict';
-// CLI to create, show, validate and migrate .oap/oap-browser/config.json in an Odoo module repo.
+// CLI to create, show and validate .oap/oap-browser/config.json in an Odoo module repo.
 const path = require('path');
-const { spawnSync } = require('child_process');
-const { CONFIG_REL, DEFAULTS, loadConfig, validateConfig, saveConfig, migrateLegacy, ensureExcluded } = require('./lib/config');
-
-/**
- * Run an oap-memory command through mem.js and return its output ('' when oap-memory is missing or fails).
- * @param {string[]} args - mem.js arguments
- * @returns {string} trimmed stdout
- */
-function mem(args) {
-  const res = spawnSync(process.execPath, [path.join(__dirname, 'mem.js'), ...args], { encoding: 'utf8', timeout: 30000 });
-  return res.status === 0 ? String(res.stdout || '').trim() : '';
-}
+const { CONFIG_REL, DEFAULTS, loadConfig, validateConfig, saveConfig, ensureExcluded } = require('./lib/config');
 
 /**
  * Parse --key value pairs from argv.
@@ -32,7 +21,7 @@ function parseOpts(argv) {
   return opts;
 }
 
-/** Entry point: init | show | validate | set-staging <branch>. */
+/** Entry point: init | show | validate | set-staging <branch> | set-autonomy <mode> | set-ssh. */
 function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const opts = parseOpts(rest);
@@ -68,20 +57,7 @@ function main() {
   } else if (cmd === 'validate') {
     const problems = validateConfig(loaded.config);
     printProblems(problems);
-    if (loaded.legacy) console.log('Warning: files in the old location (.claude/). Run "config.js migrate" to move them to .oap/.');
-    const memWarning = mem(['migrate', '--needed', '--dir', loaded.root]);
-    if (memWarning) console.log(memWarning);
     process.exit(problems.length ? 1 : 0);
-  } else if (cmd === 'migrate') {
-    const res = migrateLegacy(loaded.root);
-    // Old .claude/*-notes.json into .oap/memory.md: done by oap-memory.
-    res.notes = Number((/(\d+)$/.exec(mem(['notes', 'migrate-legacy', '--dir', loaded.root])) || [])[1] || 0);
-    res.moved.forEach((r) => console.log(`Moved: ${r}`));
-    res.skipped.forEach((r) => console.log(`Unchanged (target already exists): ${r}`));
-    if (res.notes) console.log(`Notes converted to .oap/memory.md: ${res.notes}`);
-    if (res.excludeFile) console.log(res.excluded.length ? `Added to ${res.excludeFile}: ${res.excluded.join(', ')}` : '.git/info/exclude already had .oap/.');
-    else console.log('No .git/info/exclude found: exclude .oap/ from version control by hand.');
-    if (!res.moved.length && !res.skipped.length && !res.notes) console.log('No old files to migrate.');
   } else if (cmd === 'set-staging') {
     const branch = rest[0];
     if (!branch || branch.startsWith('--')) {
@@ -107,7 +83,7 @@ function main() {
     saveConfig(loaded.path, { ...loaded.config, ssh: { ...loaded.config.ssh, enabled: opts.enabled !== 'false', key: opts.key || loaded.config.ssh.key } });
     console.log('ssh updated');
   } else {
-    console.error('Usage: config.js init|show|validate|migrate|set-staging <branch>|set-autonomy confirm|auto|yolo|set-ssh --enabled true|false [--key path] [--dir path]');
+    console.error('Usage: config.js init|show|validate|set-staging <branch>|set-autonomy confirm|auto|yolo|set-ssh --enabled true|false [--key path] [--dir path]');
     process.exit(1);
   }
 }

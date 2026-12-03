@@ -6,7 +6,6 @@ const os = require('os');
 const path = require('path');
 const { decide, FAILURE_HINT_EVERY_MS } = require('../scripts/lib/memory-hook');
 const { loadSession, startSession, saveSession, endSession } = require('../scripts/lib/session');
-const { addNote } = require('../scripts/lib/notes');
 
 /**
  * Create a temp repo with an open memory session.
@@ -24,16 +23,14 @@ test('stop hook: reminds once per session when nothing was recorded', () => {
   const { root, deps } = fixture();
   const first = decide({ hook_event_name: 'Stop', cwd: root }, deps);
   assert.strictEqual(first.decision, 'block');
-  assert.ok(first.reason.includes('notes.js'));
+  assert.ok(first.reason.includes('knowledge.js" add --title'));
   assert.strictEqual(loadSession(root).memory_reminded, true);
   assert.strictEqual(decide({ hook_event_name: 'Stop', cwd: root }, deps), null);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test('stop hook: silent when memory was written, when already continuing, or without an open session', () => {
+test('stop hook: silent when already continuing, or without an open session', () => {
   const a = fixture();
-  addNote(a.root, { text: 'Creía que X; en realidad Y' });
-  assert.strictEqual(decide({ hook_event_name: 'Stop', cwd: a.root }, a.deps), null);
   const b = fixture();
   assert.strictEqual(decide({ hook_event_name: 'Stop', stop_hook_active: true, cwd: b.root }, b.deps), null);
   const c = fixture();
@@ -47,7 +44,7 @@ test('failure hook: adds context at most once per interval', () => {
   const { root, deps } = fixture();
   const t = Date.now();
   const first = decide({ hook_event_name: 'PostToolUseFailure', cwd: root }, { ...deps, now: t });
-  assert.ok(first.hookSpecificOutput.additionalContext.includes('notes.js'));
+  assert.ok(first.hookSpecificOutput.additionalContext.includes('knowledge.js" add --title'));
   assert.strictEqual(decide({ hook_event_name: 'PostToolUseFailure', cwd: root }, { ...deps, now: t + 1000 }), null);
   assert.ok(decide({ hook_event_name: 'PostToolUseFailure', cwd: root }, { ...deps, now: t + FAILURE_HINT_EVERY_MS + 1 }));
   fs.rmSync(root, { recursive: true, force: true });
@@ -60,7 +57,7 @@ test('failure hook: subagents are told to hand the lesson back, on their own int
   assert.ok(sub.hookSpecificOutput.additionalContext.includes('[LESSON]'));
   assert.strictEqual(decide({ hook_event_name: 'PostToolUseFailure', cwd: root, agent_id: 'a1' }, { ...deps, now: t + 1000 }), null);
   // The main thread's hint window is untouched
-  assert.ok(decide({ hook_event_name: 'PostToolUseFailure', cwd: root }, { ...deps, now: t + 1000 }).hookSpecificOutput.additionalContext.includes('notes.js'));
+  assert.ok(decide({ hook_event_name: 'PostToolUseFailure', cwd: root }, { ...deps, now: t + 1000 }).hookSpecificOutput.additionalContext.includes('knowledge.js" add --title'));
   fs.rmSync(root, { recursive: true, force: true });
 });
 

@@ -4,7 +4,6 @@ const path = require('path');
 const { writeFileAtomic, readFileStable } = require('./fsatomic');
 
 // Per-repo files live under .oap/ (shared by all Odoo agent plugins). The memory files belong to oap-memory.
-// Older locations (.claude/oap-browser*.json, .claude/odoo-agent*.json) are still read until "config.js migrate".
 const OAP_DIR = '.oap';
 const PLUGIN_DIR = 'oap-browser';
 const AGENT_FILES = {
@@ -12,34 +11,16 @@ const AGENT_FILES = {
   run: path.join(OAP_DIR, PLUGIN_DIR, 'run.json'),
   throttle: path.join(OAP_DIR, PLUGIN_DIR, 'throttle.json'),
 };
-const LEGACY_FILES = {
-  config: ['.claude/oap-browser.json', '.claude/odoo-agent.json'],
-  run: ['.claude/oap-browser-run.json', '.claude/odoo-agent-run.json'],
-  throttle: ['.claude/oap-browser-throttle.json', '.claude/odoo-agent-throttle.json'],
-};
 const CONFIG_REL = AGENT_FILES.config;
 
 /**
- * First existing legacy file of a kind in a repo.
- * @param {string} root - repo root
- * @param {string} kind - config | run | throttle
- * @returns {string|null} absolute path, or null
- */
-function legacyFile(root, kind) {
-  const hit = (LEGACY_FILES[kind] || []).map((rel) => path.join(root, rel)).find((p) => fs.existsSync(p));
-  return hit || null;
-}
-
-/**
- * Resolve a plugin file in a repo, falling back to a legacy location when only that one exists.
+ * Absolute path of a plugin file in a repo.
  * @param {string} root - repo root containing .oap/
  * @param {string} kind - config | run | throttle
  * @returns {string} absolute file path
  */
 function agentFile(root, kind) {
-  const current = path.join(root, AGENT_FILES[kind]);
-  if (fs.existsSync(current)) return current;
-  return legacyFile(root, kind) || current;
+  return path.join(root, AGENT_FILES[kind]);
 }
 
 const DEFAULTS = {
@@ -58,7 +39,7 @@ const DEFAULTS = {
 };
 
 /**
- * Walk up from a directory looking for the plugin config (current or legacy name).
+ * Walk up from a directory looking for the plugin config.
  * @param {string} startDir - directory to start from
  * @returns {string|null} absolute path to the config file, or null
  */
@@ -76,7 +57,7 @@ function findConfigPath(startDir) {
 /**
  * Load and normalize the project config.
  * @param {string} startDir - directory to search from
- * @returns {{path: string, root: string, config: object, legacy: boolean}|null} null if no config exists
+ * @returns {{path: string, root: string, config: object}|null} null if no config exists
  */
 function loadConfig(startDir) {
   const configPath = findConfigPath(startDir);
@@ -84,11 +65,9 @@ function loadConfig(startDir) {
   const raw = readFileStable(configPath, JSON.parse);
   if (raw === null) return null;
   const config = { ...DEFAULTS, ...raw, ssh: { ...DEFAULTS.ssh, ...(raw.ssh || {}) }, autonomy: { ...DEFAULTS.autonomy, ...(raw.autonomy || {}) } };
-  const legacy = !configPath.endsWith(AGENT_FILES.config);
-  const up = legacy ? 2 : 3;
-  let root = configPath;
-  for (let i = 0; i < up; i++) root = path.dirname(root);
-  return { path: configPath, root, config, legacy };
+  // <root>/.oap/oap-browser/config.json: the repo root is three levels up.
+  const root = path.dirname(path.dirname(path.dirname(configPath)));
+  return { path: configPath, root, config };
 }
 
 /**
@@ -142,25 +121,4 @@ function ensureExcluded(root) {
   return result;
 }
 
-/**
- * Move legacy .claude files into .oap/ and exclude .oap/ from git (old JSON notes are converted by oap-memory).
- * @param {string} root - repo root
- * @returns {{moved: string[], skipped: string[], excluded: string[], excludeFile: string|null}} summary
- */
-function migrateLegacy(root) {
-  const result = { moved: [], skipped: [] };
-  for (const kind of ['config', 'run', 'throttle']) {
-    const target = path.join(root, AGENT_FILES[kind]);
-    for (const rel of LEGACY_FILES[kind]) {
-      const legacy = path.join(root, rel);
-      if (!fs.existsSync(legacy)) continue;
-      if (fs.existsSync(target)) { result.skipped.push(rel); continue; }
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.renameSync(legacy, target);
-      result.moved.push(`${rel} -> ${AGENT_FILES[kind]}`);
-    }
-  }
-  return { ...result, ...ensureExcluded(root) };
-}
-
-module.exports = { migrateLegacy, ensureExcluded, legacyFile, OAP_DIR, AGENT_FILES, LEGACY_FILES, CONFIG_REL, agentFile, DEFAULTS, findConfigPath, loadConfig, validateConfig, saveConfig };
+module.exports = { ensureExcluded, OAP_DIR, AGENT_FILES, CONFIG_REL, agentFile, DEFAULTS, findConfigPath, loadConfig, validateConfig, saveConfig };

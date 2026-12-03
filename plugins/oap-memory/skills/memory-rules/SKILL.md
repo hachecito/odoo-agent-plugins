@@ -7,7 +7,7 @@ description: Rules for using the shared memory of the Odoo Agent Plugins (oap-me
 
 Language: instructions are in English; reply to the user in the language they use.
 
-Every plugin runs the memory through its own launcher: `node "${CLAUDE_PLUGIN_ROOT}/scripts/mem.js" <command>`, shortened `mem.js` below. `mem.js notes ...` runs the old-format notes CLI. If `mem.js` says oap-memory is missing or outdated, give the user the command it prints and go on without memory: the memory never blocks a task.
+Every plugin runs the memory through its own launcher: `node "${CLAUDE_PLUGIN_ROOT}/scripts/mem.js" <command>`, shortened `mem.js` below. If `mem.js` says oap-memory is missing or outdated, give the user the command it prints and go on without memory: the memory never blocks a task.
 
 ## Session
 
@@ -16,7 +16,7 @@ Every plugin runs the memory through its own launcher: `node "${CLAUDE_PLUGIN_RO
 
 ## Reading: by levels, never whole
 
-1. `mem.js context --task <task.md>` (or `--text "<task in one or two sentences>"`): at most ~1,500 tokens with the project profile, the most relevant knowledge (this project and global) and similar past tasks. In a project not migrated yet its old notes come first.
+1. `mem.js context --task <task.md>` (or `--text "<task in one or two sentences>"`): at most ~1,500 tokens with the project profile, the most relevant knowledge (this project and global) and similar past tasks.
 2. Only when a summary is not enough: `mem.js get <id> --section "How to apply"` (or without `--section`).
 3. For a doubt later in the task: `mem.js search "<words>"`.
 
@@ -41,4 +41,4 @@ During a session a subagent can read (`context`, `get`, `search`) but not write:
 
 ## Maintenance (only when the user asks)
 
-`mem.js stats`, `mem.js validate`, `mem.js reindex [--full]`. Old `.oap/memory.md`: `mem.js migrate` (dry-run), `--apply` and `--rollback <stamp>` (both ask for confirmation).
+`mem.js stats`, `mem.js validate`, `mem.js reindex [--full]`.

@@ -1,6 +1,6 @@
 # Odoo.sh web UI guide (project and branch page)
 
-Read before using Claude in Chrome on Odoo.sh. Described from a real screenshot of the UI (October 2026). Anything marked **[unverified]** is confirmed on first use and recorded as a note (`notes.js add --tag odoo-sh`).
+Read before using Claude in Chrome on Odoo.sh. Described from a real screenshot of the UI (October 2026). Anything marked **[unverified]** is confirmed on first use and recorded in the memory (`mem.js add --category odoo-sh`).
 
 **General rule: the Odoo.sh UI is read-only for the agent.** Only read data and use the tabs or links marked as allowed.
 

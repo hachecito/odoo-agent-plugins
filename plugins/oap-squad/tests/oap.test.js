@@ -65,7 +65,7 @@ test('oap.js: runs oap-browser scripts with or without .js, rejects anything els
   const short = spawnSync(process.execPath, [OAP, 'config', 'show'], { cwd: os.tmpdir(), encoding: 'utf8', env });
   assert.ok(/oap-browser[\\/]config\.json/.test(short.stderr), short.stderr);
   // The memory moved to oap-memory (mem.js): oap.js no longer runs it.
-  for (const bad of ['../x.js', 'a/b.js', '../x', 'nonexistent', 'knowledge', 'notes.js']) {
+  for (const bad of ['../x.js', 'a/b.js', '../x', 'nonexistent', 'knowledge']) {
     const res = spawnSync(process.execPath, [OAP, bad], { encoding: 'utf8', env });
     assert.ok(res.status !== 0 && /Usage:/.test(res.stderr), bad);
   }

@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { slugify, newTask, setStatus, readIndex, migrate, findRoot } = require('../scripts/tasks');
+const { slugify, newTask, setStatus, readIndex, findRoot } = require('../scripts/tasks');
 
 /**
  * Create a temp repo with an .oap folder.
@@ -35,26 +35,9 @@ test('newTask: folder with task, findings and index line; unique ids; status upd
   assert.strictEqual(setStatus(root, a.id, 'completed'), true);
   assert.strictEqual(setStatus(root, a.id, 'done'), false);
   assert.strictEqual(setStatus(root, 'missing', 'completed'), false);
-  assert.strictEqual(setStatus(root, b.id, 'bloqueada'), true); // legacy Spanish status is mapped
+  assert.strictEqual(setStatus(root, b.id, 'bloqueada'), false);
+  assert.strictEqual(setStatus(root, b.id, 'blocked'), true);
   assert.deepStrictEqual(readIndex(root).map((e) => [e.id, e.status]), [[a.id, 'completed'], [b.id, 'blocked']]);
-  fs.rmSync(root, { recursive: true, force: true });
-});
-
-test('migrate: 0.1.0 flat tasks and shared plan.md move into task folders', () => {
-  const root = tmpRepo();
-  const dir = path.join(root, '.oap', 'oap-squad', 'tasks');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, '20260101-uno.md'), 'intro\n# Corregir vista de pedidos\ntexto');
-  fs.writeFileSync(path.join(dir, '20260105-dos.md'), 'dos');
-  fs.writeFileSync(path.join(root, '.oap', 'oap-squad', 'plan.md'), 'plan');
-  const res = migrate(root);
-  assert.deepStrictEqual(res.moved, ['20260101-uno', '20260105-dos']);
-  assert.strictEqual(fs.readFileSync(path.join(dir, '20260105-dos', 'plan.md'), 'utf8'), 'plan');
-  assert.ok(fs.readFileSync(path.join(dir, '20260101-uno', 'task.md'), 'utf8').includes('# Corregir vista de pedidos'));
-  assert.ok(fs.existsSync(path.join(dir, '20260105-dos', 'hallazgos.md')));
-  assert.deepStrictEqual(readIndex(root).map((e) => e.title), ['Corregir vista de pedidos', 'dos']);
-  assert.deepStrictEqual(readIndex(root).map((e) => e.status), ['migrated', 'migrated']);
-  assert.deepStrictEqual(migrate(root), { moved: [], plan: null }); // idempotent
   fs.rmSync(root, { recursive: true, force: true });
 });
 

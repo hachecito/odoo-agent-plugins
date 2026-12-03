@@ -317,7 +317,7 @@ test('task-summary, session recording and report: what was added and promoted is
   const ts = cli(r, 'task-summary', '--folder', folder, '--summary', 'Se conserva el lote al validar recepciones parciales.', '--outcome', 'completed', '--modules', 'stock_custom');
   assert.match(ts.out, /Task summary t-20261126-\S+ \(completed\)/);
   assert.match(cli(r, 'search', 'recepciones lote', '--scope', 'task').out, /task · completed[\s\S]*Corregir lotes en recepciones/);
-  // Rewriting keeps the same id (idempotent with the migration formula).
+  // Rewriting keeps the same id.
   const again = cli(r, 'task-summary', '--folder', folder, '--summary', 'Corregido y verificado en staging.', '--outcome', 'completed');
   assert.strictEqual(/Task summary (t-\S+)/.exec(again.out)[1], /Task summary (t-\S+)/.exec(ts.out)[1]);
   const items = JSON.parse(cli(r, 'session', 'report', '--json').out).items;
@@ -340,25 +340,13 @@ test('task-summary, session recording and report: what was added and promoted is
   fs.rmSync(r.base, { recursive: true, force: true });
 });
 
-test('context in a project not migrated yet starts with its old notes', () => {
+test('context stays within its budget with many entries; --task reads the task file', () => {
   const r = repo();
-  fs.writeFileSync(path.join(r.root, '.oap', 'memory.md'), '# Project memory (.oap)\n\n- **odoo-sh** Host SSH del build staging: 1@p-staging-1.dev.odoo.com _(2026-11-12)_\n');
-  const out = cli(r, 'context', '--text', 'cualquier tarea').out;
-  assert.match(out, /## Project notes \(old format: migrate with knowledge\.js migrate\)\n- \(odoo-sh\) Host SSH del build staging/);
-  fs.rmSync(r.base, { recursive: true, force: true });
-});
-
-test('context stays within its budget with a full old memory.md and many entries; --task reads the task file', () => {
-  const r = repo();
-  const words = 'stock picking lotes series recepcion factura asiento ruta almacen tarifa'.split(' ');
-  const notes = Array.from({ length: 100 }, (_, i) => `- **tests** Nota ${i} sobre ${words[i % 10]} ${'con detalle de lotes y recepciones '.repeat(16).trim()} _(2026-11-1${i % 10})_`);
-  fs.writeFileSync(path.join(r.root, '.oap', 'memory.md'), `# Project memory (.oap)\n\n${notes.join('\n')}\n`);
   const store = projectStore(r.root);
   for (let i = 1; i < 80; i++) put(store, { id: `p-20261126-${String(i).padStart(4, '0')}`, title: `Lotes en recepciones ${i}`, summary: 'otro texto de relleno sobre lotes '.repeat(10).trim() });
   const task = path.join(r.base, 'task.md');
   fs.writeFileSync(task, '# Corregir lotes en recepciones\n\nLas recepciones parciales pierden el lote.\n');
   const out = cli(r, 'context', '--task', task, '--budget', '1500').out;
-  assert.match(out, /## Project notes \(old format/);
   assert.match(out, /## Relevant knowledge/);
   assert.ok(out.length <= 1500 * 4 + 300, `${out.length} chars`);
   fs.rmSync(r.base, { recursive: true, force: true });

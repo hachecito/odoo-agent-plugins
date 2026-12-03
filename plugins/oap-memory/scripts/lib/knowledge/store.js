@@ -202,7 +202,30 @@ function deleteEntry(store, id) {
   return true;
 }
 
+/**
+ * SHA-1 of a normalized text (trimmed, single spaces, lowercase).
+ * @param {string} text - text
+ * @returns {string} 40 hex chars
+ */
+function hashText(text) {
+  return crypto.createHash('sha1').update(String(text).trim().replace(/\s+/g, ' ').toLowerCase()).digest('hex');
+}
+
+/**
+ * Cut text at a word boundary.
+ * @param {string} text - text
+ * @param {number} max - maximum length
+ * @returns {string} text, with "..." when cut
+ */
+function cut(text, max) {
+  const s = String(text).trim().replace(/\s+/g, ' ');
+  if (s.length <= max) return s;
+  const head = s.slice(0, max - 3);
+  const sp = head.lastIndexOf(' ');
+  return `${(sp > max * 0.6 ? head.slice(0, sp) : head).replace(/[\s,;:.-]+$/, '')}...`;
+}
+
 module.exports = {
   projectStore, globalStore, today, newId, safeJoin, entryPath, listSources, sourcePath, findEntryFile,
-  readEntryFile, storeLock, ensureStore, writeEntry, deleteEntry, withLock, CATEGORY_RE,
+  readEntryFile, storeLock, ensureStore, writeEntry, deleteEntry, withLock, hashText, cut, CATEGORY_RE,
 };

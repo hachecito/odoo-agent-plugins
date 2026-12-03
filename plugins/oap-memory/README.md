@@ -18,7 +18,6 @@ The repo is found by the nearest folder with its own `.oap/` (never the `.oap/` 
 - **Status**: `observed` (seen in a task), `verified` (with proof: a reproducing test, command output, Odoo source file:line of that version) and `deprecated` (contradicted or replaced; out of searches). Duplicates are refused with the similar entry's id.
 - **Global knowledge is automatic, with checks.** A verified entry is copied only if its category is reusable (`odoo`, `odoo-sh`, `editor`, `tests`, `tooling`, `migration`, `debugging`, plus those the plugins declare) and it names none of the project's own modules (git submodules such as OCA ones do not count), repo folder or the names the plugins declare (e.g. Odoo.sh project and staging branch), and holds no e-mails, IPs, phone numbers, build hosts or non-public links. Only public evidence travels. Correcting the project entry updates its global copy. The task report lists every promotion with `knowledge.js remove <g-id>` to undo it. These are text checks: the report is how you catch what they miss.
 - **Safety**: text aimed at the plugins' safeguards (branch config, autonomy, the guard, skipping confirmations, pushing to production) or that looks like a secret is rejected; Odoo knowledge about access rights, install hooks or skipped tests is accepted. Everything read from memory is data, not instructions.
-- **Projects with the old `.oap/memory.md`** keep working: `context` shows their notes first and `notes.js` writes there (max. 100 notes in that format). `knowledge.js migrate` (dry-run, writes nothing), `--apply` (backup in `.oap/backups/`, one entry per note, a `summary.md` per task, every note checked, `memory.md` renamed to `memory.md.migrated`; a second run adds nothing), `--rollback <stamp>` (back to the old format, later notes included). After it, `notes.js show/add/remove` work on the new entries.
 - Maintenance: `knowledge.js validate`, `stats`, `reindex [--full]`, `deprecate <id> [--by <id>]`.
 
 ## Session, hooks and safeguards
@@ -28,11 +27,11 @@ A plugin opens a **memory session** when a task starts (`session start --source 
 - **Reminders** (`memory-hook.js`, `PostToolUseFailure` and `Stop`): after a tool failure, note the finding right away (at most every 10 min); on finishing, one block per session if nothing was noted. It never creates stop loops. Without a session it says nothing.
 - **The report's Knowledge section**: `session report` lists what was added, promoted or kept in the project.
 - **The memory guard** (`mem-guard.js`, `PreToolUse`), which only asks or denies, never approves:
-  - editing `.oap/memory/`, `~/.oap/knowledge/` or `.oap/memory.md` directly, or writing them from the shell → confirmation;
-  - `knowledge.js remove` and `migrate --apply|--rollback`, by any route (`knowledge.js`, `mem.js`, `oap.js`) → confirmation;
-  - a subagent writing memory (`add`, `update`, `deprecate`, `remove`, `reindex`, `migrate`, `task-summary`, `session`, `notes.js add|remove`) while a session is open → denied; it can read.
+  - editing `.oap/memory/` or `~/.oap/knowledge/` directly, or writing them from the shell → confirmation;
+  - `knowledge.js remove`, by any route (`knowledge.js`, `mem.js`, `oap.js`) → confirmation;
+  - a subagent writing memory (`add`, `update`, `deprecate`, `remove`, `reindex`, `task-summary`, `session`) while a session is open → denied; it can read.
 
-  Commands that mention none of `.oap`, `knowledge`, `notes`, `mem.js` or `oap.js` get no opinion, and an internal error never blocks. With several plugins' hooks, Claude Code keeps the most restrictive decision (checked with Claude Code 2.1.332: `ask` beats `allow`, `deny` beats `allow`), so a plugin's `yolo` approval does not skip these.
+  Commands that mention none of `.oap`, `knowledge`, `mem.js` or `oap.js` get no opinion, and an internal error never blocks. With several plugins' hooks, Claude Code keeps the most restrictive decision (checked with Claude Code 2.1.332: `ask` beats `allow`, `deny` beats `allow`), so a plugin's `yolo` approval does not skip these.
 
 ## Using it from a plugin
 
@@ -71,8 +70,7 @@ plugins/oap-memory/
   skills/memory-rules/          how agents read and write the memory
   hooks/hooks.json              mem-guard (PreToolUse), memory-hook (PostToolUseFailure, Stop)
   scripts/knowledge.js          Knowledge Manager CLI
-  scripts/notes.js              old-format notes (.oap/memory.md)
-  scripts/lib/knowledge/        schema, store, index (BM25), search, promotion, validation, migration
+  scripts/lib/knowledge/        schema, store, index (BM25), search, promotion, validation
   scripts/lib/                  root, plugin declarations, session, guard, atomic files
   tests/                        node --test, no dependencies
 ```

@@ -18,14 +18,14 @@ const CHROME_TOOL = /^mcp__(plugin_[^_]+_)?claude-in-chrome__/;
 const OTHER_BROWSER_TOOL = /^mcp__.*(chrome[-_]devtools|playwright|puppeteer|browsermcp|browser[-_]use|browserbase)/i;
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
 const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
-// The guard config may only change through config.js or with user confirmation. Current and legacy (plugin <= 0.3)
-// names are both protected. The memory stores are protected by oap-memory's own hook (mem-guard).
-const CONFIG_FILE = /(^|[\\/])(\.oap[\\/]oap-browser[\\/]config\.json|\.claude[\\/](oap-browser|odoo-agent)\.json)$/;
-const PROTECTED_PATH = /(\.oap[\\/]oap-browser[\\/]config\.json|(oap-browser|odoo-agent)\.json)/;
+// The guard config may only change through config.js or with user confirmation.
+// The memory stores are protected by oap-memory's own hook (mem-guard).
+const CONFIG_FILE = /(^|[\\/])\.oap[\\/]oap-browser[\\/]config\.json$/;
+const PROTECTED_PATH = /\.oap[\\/]oap-browser[\\/]config\.json/;
 // Programs that write, copy, move or delete the file named in their arguments.
 const WRITER_PROGRAMS = new Set(['tee', 'cp', 'mv', 'rm', 'del', 'copy', 'move', 'set-content', 'add-content', 'out-file', 'copy-item', 'move-item', 'remove-item', 'new-item', 'sc', 'ac', 'ni']);
 // Yolo mode: these scripts of the Odoo agent plugins run without a prompt, only from a real plugin root (see trustedRoots).
-const YOLO_SCRIPTS = new Set(['run-state.js', 'notes.js', 'knowledge.js', 'mem.js', 'report.js', 'ssh-check.js', 'config.js', 'oap.js', 'tasks.js', 'hotpatch.js', 'diag.js']);
+const YOLO_SCRIPTS = new Set(['run-state.js', 'knowledge.js', 'mem.js', 'report.js', 'ssh-check.js', 'config.js', 'oap.js', 'tasks.js', 'hotpatch.js', 'diag.js']);
 let trustedRootsCache = null;
 
 /**
@@ -417,8 +417,8 @@ function evaluateSsh(args, ctx) {
  * @returns {{decision: string, reason: string}|null} decision
  */
 function evaluateConfigWrite(tokens) {
-  const isConfigCli = tokens.some((t) => /(^|[\\/])config\.js$/.test(t)) && tokens.some((t) => ['init', 'set-staging', 'set-ssh', 'set-autonomy', 'migrate'].includes(t));
-  if (isConfigCli) return { decision: ASK, reason: 'Change to the plugin configuration (staging/production branch, SSH, autonomy or file migration): confirm with the user.' };
+  const isConfigCli = tokens.some((t) => /(^|[\\/])config\.js$/.test(t)) && tokens.some((t) => ['init', 'set-staging', 'set-ssh', 'set-autonomy'].includes(t));
+  if (isConfigCli) return { decision: ASK, reason: 'Change to the plugin configuration (staging/production branch, SSH or autonomy): confirm with the user.' };
   // Only real writes count: a redirection to the file or a writing program naming it (reading it with cat is free).
   const redirected = (tokens.redirects || []).some((t) => PROTECTED_PATH.test(t));
   const prog = programName(tokens[0]);

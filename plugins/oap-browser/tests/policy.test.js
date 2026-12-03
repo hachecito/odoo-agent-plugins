@@ -70,7 +70,7 @@ test('outside a plugin task only direct production pushes are blocked', () => {
   assert.strictEqual(decide('mcp__github__create_pull_request', { base: 'main' }, idle), null);
   assert.strictEqual(decide('mcp__github__merge_pull_request', { pullNumber: 1 }, idle), 'ask');
   // Guard config is still protected.
-  assert.strictEqual(decide('Edit', { file_path: '/r/.claude/oap-browser.json' }, idle), 'ask');
+  assert.strictEqual(decide('Edit', { file_path: '/r/.oap/oap-browser/config.json' }, idle), 'ask');
 });
 
 test('during a task a feature branch push for a PR asks, production still denied', () => {
@@ -114,14 +114,14 @@ test('unknown current branch asks before commit/merge', () => {
 });
 
 test('guard config cannot be changed silently', () => {
-  assert.strictEqual(decide('Write', { file_path: 'C:\\repo\\.claude\\oap-browser.json' }, { config: null }), 'ask');
-  assert.strictEqual(decide('Edit', { file_path: '/repo/.claude/oap-browser.json' }), 'ask');
+  assert.strictEqual(decide('Write', { file_path: 'C:\\repo\\.oap\\oap-browser\\config.json' }, { config: null }), 'ask');
+  assert.strictEqual(decide('Edit', { file_path: '/repo/.oap/oap-browser/config.json' }), 'ask');
   assert.strictEqual(decide('Edit', { file_path: '/repo/models/sale.py' }), null);
   assert.strictEqual(bash('node "C:/x/scripts/config.js" set-staging main'), 'ask');
   assert.strictEqual(bash('node C:/x/scripts/config.js init --staging stg', { config: null }), 'ask');
   assert.strictEqual(bash('node C:/x/scripts/config.js show'), null);
-  assert.strictEqual(bash('echo {} > .claude/oap-browser.json'), 'ask');
-  assert.strictEqual(decide('PowerShell', { command: 'Set-Content .claude\\oap-browser.json "{}"' }), 'ask');
+  assert.strictEqual(bash('echo {} > .oap/oap-browser/config.json'), 'ask');
+  assert.strictEqual(decide('PowerShell', { command: 'Set-Content .oap\\oap-browser\\config.json "{}"' }), 'ask');
 });
 
 test('push without staging branch configured is denied', () => {
@@ -219,9 +219,9 @@ test('redirections are not refspecs nor writes: 2>&1 push to staging, reading co
   assert.strictEqual(bash('node C:/x/scripts/run-state.js evidence --kind push --status pass --detail "abc -> origin/staging-agent"'), null);
   assert.strictEqual(bash('echo {} > .oap/oap-browser/config.json'), 'ask');
   assert.strictEqual(bash('cp other.json .oap/oap-browser/config.json'), 'ask');
-  assert.strictEqual(bash('sed -n 1,20p .oap/memory.md'), null);
+  assert.strictEqual(bash('sed -n 1,20p .oap/memory/entries/tests/p-20261126-7f3a.md'), null);
   // The memory files are oap-memory's (mem-guard asks there; see the combined test below).
-  assert.strictEqual(bash('sed -i s/a/b/ .oap/memory.md'), null);
+  assert.strictEqual(bash('sed -i s/a/b/ .oap/memory/entries/tests/p-20261126-7f3a.md'), null);
 });
 
 const OWN_SCRIPTS = path.join(__dirname, '..', 'scripts').split(path.sep).join('/');
@@ -251,8 +251,8 @@ test('yolo: approves safe asks and own scripts, keeps config changes, unknown do
   assert.strictEqual(decideYolo('mcp__claude-in-chrome__javascript_tool', js), 'allow');
   assert.strictEqual(decideYolo('mcp__claude-in-chrome__navigate', { url: 'https://www.odoo.sh/project/x' }), 'allow');
   assert.strictEqual(sh(`node "${OWN_SCRIPTS}/run-state.js" state REMOTE_BUILD`), 'allow');
-  assert.strictEqual(sh(`node "${SQUAD_SCRIPTS}/oap.js" notes.js show 2>&1 | tail -5`), 'allow');
-  assert.strictEqual(sh(`node "${OWN_SCRIPTS}/notes.js" show --tag tests; node "${SQUAD_SCRIPTS}/tasks.js" list`), 'allow');
+  assert.strictEqual(sh(`node "${SQUAD_SCRIPTS}/oap.js" run-state.js show 2>&1 | tail -5`), 'allow');
+  assert.strictEqual(sh(`node "${OWN_SCRIPTS}/mem.js" search lotes; node "${SQUAD_SCRIPTS}/tasks.js" list`), 'allow');
   assert.strictEqual(sh('ssh 1@proj-staging-1.dev.odoo.com "grep -n ERROR ~/logs/odoo.log | tail -n 50"'), 'allow');
   // Still asking or denied in yolo
   assert.strictEqual(sh(`node "${SQUAD_SCRIPTS}/oap.js" config.js set-autonomy confirm`), 'ask');
@@ -290,7 +290,6 @@ test('subagents cannot write run state during a task', () => {
   assert.strictEqual(sub('node "C:/p/scripts/oap.js" run-state.js state REMOTE_TESTING'), 'deny');
   assert.strictEqual(sub('node "C:/p/scripts/oap.js" run-state close'), 'deny');
   assert.strictEqual(sub('node "C:/p/scripts/run-state.js" show'), null);
-  assert.strictEqual(sub('node "C:/p/scripts/oap.js" notes show'), null);
   assert.strictEqual(sub('node "C:/p/scripts/run-state.js" evidence --kind x', { active: false }), null);
   assert.strictEqual(decideYolo('Bash', { command: 'node "C:/p/scripts/run-state.js" evidence --kind x' }, { yolo: false }), null);
 });
@@ -337,7 +336,7 @@ test('odoo-bin shell: diag.js commands pass the guard, nested browser_batch text
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test('memory with oap-memory: yolo approves its scripts; with mem-guard, remove/migrate still ask and subagent writes are denied', () => {
+test('memory with oap-memory: yolo approves its scripts; with mem-guard, remove still asks and subagent writes are denied', () => {
   // Claude Code keeps the most restrictive decision of all PreToolUse hooks (checked with Claude Code 2.1.332).
   const memguard = require('../../oap-memory/scripts/lib/memguard');
   const MEM_SCRIPTS = path.join(__dirname, '..', '..', 'oap-memory', 'scripts').split(path.sep).join('/');
@@ -355,8 +354,6 @@ test('memory with oap-memory: yolo approves its scripts; with mem-guard, remove/
   assert.strictEqual(effective(`node "${SQUAD_SCRIPTS}/mem.js" add --title x`), 'allow');
   assert.strictEqual(effective(`node "${MEM_SCRIPTS}/knowledge.js" remove g-20261126-aa10`), 'ask');
   assert.strictEqual(effective(`node "${OWN_SCRIPTS}/mem.js" remove p-20261126-7f3a`), 'ask');
-  assert.strictEqual(effective(`node "${MEM_SCRIPTS}/knowledge.js" migrate --apply`), 'ask');
-  assert.strictEqual(effective(`node "${MEM_SCRIPTS}/knowledge.js" migrate`), 'allow');
   assert.strictEqual(effective(`node "${OWN_SCRIPTS}/mem.js" add --title x`, { agentId: 'a1' }), 'deny');
   assert.strictEqual(effective(`node "${OWN_SCRIPTS}/mem.js" search lotes`, { agentId: 'a1' }), 'allow');
   // A knowledge.js outside the real plugin folders is not approved by yolo.

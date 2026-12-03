@@ -25,7 +25,7 @@ For any doubt about commands, ORM or tests of the project's version, check **con
 
 - **Main channel: the web editor** (`/odoo-sh/editor`): a terminal for commands and the editor API to read their output as text ([reference/editor-jupyterlab.md](reference/editor-jupyterlab.md) §3 and §5). It depends on neither IP nor keys.
 - **SSH only if `ssh.enabled` is `true`** (the user enabled it with `setup`). Observed in real projects: connections that time out (`Connection timed out` on port 22, probably because the authorised IP changed; not confirmed), `Permission denied (publickey)` with no change on the agent's side, and intermittent `exec request failed on channel 0`.
-- **One attempt per task**: `-o ConnectTimeout=10`. If it fails for any reason, do **the whole task** through the editor: no retries, no looking for another host on Odoo.sh, no rerunning `ssh-check.js`. Tell the user in the final report so they check the key or IP, and note the failure with `notes.js` if it is new.
+- **One attempt per task**: `-o ConnectTimeout=10`. If it fails for any reason, do **the whole task** through the editor: no retries, no looking for another host on Odoo.sh, no rerunning `ssh-check.js`. Tell the user in the final report so they check the key or IP, and record the failure in the memory (`mem.js add`, category `odoo-sh`) if it is new.
 - In the procedures below, "over SSH or through the editor" follows this order.
 - An open run with `run-state.js` to record evidence.
 
@@ -77,7 +77,7 @@ Build time depends on the database size (it can be long for large clients) and *
    ```bash
    ls -lh --time-style=long-iso ~/logs/
    ```
-   `odoo.log` is the **current** log. If the user asks for another date or period, find the rotated file that covers that date. The naming of rotated files (date suffix, numbering, `.gz`) is **unverified**: infer it from the listing, check each candidate's range with its first and last line (`head -n 1` / `tail -n 1`; `zcat <f> | head -n 1` if compressed) and record the pattern as a note (`notes.js add --tag odoo-sh`).
+   `odoo.log` is the **current** log. If the user asks for another date or period, find the rotated file that covers that date. The naming of rotated files (date suffix, numbering, `.gz`) is **unverified**: infer it from the listing, check each candidate's range with its first and last line (`head -n 1` / `tail -n 1`; `zcat <f> | head -n 1` if compressed) and record the pattern in the memory (`mem.js add --category odoo-sh`).
 3. Narrow by date and error type inside the chosen file:
    ```bash
    grep -n '^2026-11-05' ~/logs/<file> | grep -E 'ERROR|CRITICAL|Traceback' | tail -n 50

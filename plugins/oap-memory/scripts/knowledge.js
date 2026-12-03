@@ -30,7 +30,6 @@ const USAGE = `Usage: knowledge.js <command> [options]
   remove <id>
   validate [<id>]
   task-summary --folder <task folder> --summary "..." [--outcome completed|blocked|abandoned|in-progress] [--modules a,b] [--files a,b]
-  migrate [--dry-run] | --apply | --history | --rollback <stamp> | --needed
   reindex [--full]
   stats
   session start --source <plugin> [--task <id or title>] | session end | session status | session report [--json]
@@ -44,7 +43,7 @@ Options valid everywhere: --dir <repo path>`;
 function parseArgs(argv) {
   const pos = [];
   const flags = {};
-  const BOOL = new Set(['include-deprecated', 'force-new', 'full', 'json', 'apply', 'dry-run', 'history', 'needed']);
+  const BOOL = new Set(['include-deprecated', 'force-new', 'full', 'json']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { pos.push(a); continue; }
@@ -202,7 +201,7 @@ function main() {
   const odoo = one(flags, 'odoo') || loaded.facts.odoo || undefined;
   // The first write in a repo creates .oap/: keep it out of the client's git status (local exclusion only).
   const writes = ['add', 'update', 'deprecate', 'remove', 'task-summary', 'reindex'].includes(cmd)
-    || (cmd === 'session' && pos[0] === 'start') || (cmd === 'migrate' && one(flags, 'apply'));
+    || (cmd === 'session' && pos[0] === 'start');
   if (writes) ensureExcluded(loaded.root);
   if (cmd === 'session') { sessionCmd(loaded, pos, flags); return; }
 
@@ -235,32 +234,7 @@ function main() {
     const text = task ? fs.readFileSync(path.resolve(task), 'utf8') : one(flags, 'text');
     if (!text) fail('context needs --task <file> or --text "..."');
     const budget = Number(one(flags, 'budget')) || 1500;
-    // Not migrated yet: the old notes are still the project memory, so they go first, within 40% of the budget;
-    // the rest of the context then gets the other 60%, so the total stays within the budget.
-    const { loadNotes } = require('./lib/notes');
-    const { notes } = loadNotes(loaded.root);
-    const legacy = notes.length > 0 && fs.existsSync(path.join(loaded.root, '.oap', 'memory.md'));
-    let out = context(both, text, { budget: legacy ? Math.floor(budget * 0.6) : budget, odoo });
-    if (legacy) {
-      const max = Math.floor(budget * 4 * 0.4);
-      const lines = [];
-      let used = 0;
-      for (const n of notes) {
-        const l = `- ${n.tag ? `(${n.tag}) ` : ''}${n.text}`;
-        if (used + l.length > max) break;
-        lines.push(l);
-        used += l.length + 1;
-      }
-      const more = notes.length - lines.length;
-      const rest = out.startsWith('No project memory or knowledge yet') ? '' : out;
-      out = [
-        '## Project notes (old format: migrate with knowledge.js migrate)',
-        ...lines,
-        more ? `(${more} more: notes.js show)` : '',
-        rest,
-      ].filter(Boolean).join('\n');
-    }
-    console.log(out.trim());
+    console.log(context(both, text, { budget, odoo }).trim());
   } else if (cmd === 'add') {
     const date = today();
     const data = {
@@ -383,8 +357,7 @@ function main() {
     console.log(bad ? `${bad} problem(s).` : 'All entries valid.');
     if (bad) process.exit(1);
   } else if (cmd === 'task-summary') {
-    const { hashText, cut } = require('./lib/knowledge/migrate');
-    const { safeJoin } = require('./lib/knowledge/store');
+    const { safeJoin, hashText, cut } = require('./lib/knowledge/store');
     const { parseEntry, serializeEntry } = require('./lib/knowledge/schema');
     const { writeFileAtomic } = require('./lib/fsatomic');
     const name = path.basename(String(one(flags, 'folder') || '').replace(/[\\/]+$/, ''));
@@ -418,27 +391,6 @@ function main() {
       loadIndex(stores.project, { locked: true });
     });
     console.log(`Task summary ${data.id} (${outcome}) written to .oap/oap-squad/tasks/${name}/summary.md`);
-  } else if (cmd === 'migrate') {
-    const { planMigration, renderPlan, applyMigration, rollbackMigration, migrationLog, needsMigration } = require('./lib/knowledge/migrate');
-    if (one(flags, 'needed')) {
-      // Quiet check for other tools (config.js validate): one warning line, or nothing.
-      if (needsMigration(loaded.root)) console.log('Warning: project memory in the old format. Review "knowledge.js migrate" (dry-run) and apply it with "knowledge.js migrate --apply".');
-    } else if (one(flags, 'rollback')) {
-      const res = rollbackMigration(loaded.root, one(flags, 'rollback'));
-      if (!res.ok) fail(res.message);
-      console.log(res.message);
-    } else if (one(flags, 'apply')) {
-      const res = applyMigration(loaded.root);
-      console.log(res.report);
-      if (!res.ok) fail(`Migration not applied: ${res.errors.join(' | ')}`);
-      if (!res.nothing) console.log(`Migration ${res.stamp} applied.`);
-    } else if (one(flags, 'history')) {
-      const log = migrationLog(loaded.root);
-      console.log(log.length ? log.map((r) => `${r.stamp} ${r.status}${r.notes !== undefined ? ` · notes ${r.notes} · tasks ${r.tasks}` : ''}`).join('\n') : 'No migrations yet.');
-    } else {
-      console.log(renderPlan(planMigration(loaded.root), 'Memory migration: dry-run (nothing written)'));
-      console.log('Apply with: knowledge.js migrate --apply (asks for confirmation)');
-    }
   } else if (cmd === 'reindex') {
     for (const store of both) {
       const { rows, invalid, changed } = loadIndex(store, { full: Boolean(one(flags, 'full')) });

@@ -8,14 +8,13 @@ const ASK = 'ask';
 const DENY = 'deny';
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
 const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
-// Project memory, global knowledge and the old-format notes (current and oap-browser <= 0.3 names).
-const MEMORY_FILE = /(^|[\\/])\.oap[\\/]memory\.md$|(^|[\\/])\.oap[\\/](memory|knowledge)[\\/]|(^|[\\/])\.claude[\\/](oap-browser|odoo-agent)-notes\.json$/;
-const MEMORY_PATH = /\.oap[\\/](memory\.md|memory[\\/]|knowledge[\\/])|(oap-browser|odoo-agent)-notes\.json/;
+// Project memory (.oap/memory/) and global knowledge (~/.oap/knowledge/).
+const MEMORY_FILE = /(^|[\\/])\.oap[\\/](memory|knowledge)[\\/]/;
+const MEMORY_PATH = /\.oap[\\/](memory|knowledge)[\\/]/;
 // Commands mentioning none of these words cannot touch the memory: the hook stays silent (it runs in every session).
-const RELEVANT = /\.oap|knowledge|notes|mem\.js|oap\.js/i;
+const RELEVANT = /\.oap|knowledge|mem\.js|oap\.js/i;
 const WRITER_PROGRAMS = new Set(['tee', 'cp', 'mv', 'rm', 'del', 'copy', 'move', 'set-content', 'add-content', 'out-file', 'copy-item', 'move-item', 'remove-item', 'new-item', 'sc', 'ac', 'ni']);
-const KNOWLEDGE_WRITES = new Set(['add', 'update', 'deprecate', 'remove', 'reindex', 'migrate', 'task-summary', 'session']);
-const NOTES_WRITES = new Set(['add', 'remove', 'migrate', 'migrate-legacy']);
+const KNOWLEDGE_WRITES = new Set(['add', 'update', 'deprecate', 'remove', 'reindex', 'task-summary', 'session']);
 const DECISION_RANK = { [DENY]: 2, [ASK]: 1 };
 
 /**
@@ -40,23 +39,20 @@ function resolveDir(base, p) {
 }
 
 /**
- * Find the memory command a segment runs: knowledge.js / notes.js, or through oap.js / mem.js.
+ * Find the knowledge command a segment runs: knowledge.js directly, or through oap.js / mem.js.
  * @param {string[]} tokens - segment tokens
- * @returns {{tool: string, sub: string|undefined, args: string[]}|null} knowledge or notes command
+ * @returns {{tool: string, sub: string|undefined, args: string[]}|null} knowledge command
  */
 function memoryCommand(tokens) {
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     const base = t.replace(/\\/g, '/').split('/').pop().toLowerCase();
-    if (base === 'knowledge.js' || base === 'notes.js') return { tool: base.slice(0, -3), sub: tokens[i + 1], args: tokens.slice(i + 2) };
-    if (base === 'oap.js' && /^(knowledge|notes)(\.js)?$/.test(tokens[i + 1] || '')) {
-      return { tool: tokens[i + 1].replace(/\.js$/, ''), sub: tokens[i + 2], args: tokens.slice(i + 3) };
+    if (base === 'knowledge.js') return { tool: 'knowledge', sub: tokens[i + 1], args: tokens.slice(i + 2) };
+    if (base === 'oap.js' && /^knowledge(\.js)?$/.test(tokens[i + 1] || '')) {
+      return { tool: 'knowledge', sub: tokens[i + 2], args: tokens.slice(i + 3) };
     }
-    if (base === 'mem.js') {
-      // mem.js forwards to knowledge.js, or to notes.js with "mem.js notes ...".
-      if (tokens[i + 1] === 'notes') return { tool: 'notes', sub: tokens[i + 2], args: tokens.slice(i + 3) };
-      return { tool: 'knowledge', sub: tokens[i + 1], args: tokens.slice(i + 2) };
-    }
+    // mem.js forwards everything to knowledge.js.
+    if (base === 'mem.js') return { tool: 'knowledge', sub: tokens[i + 1], args: tokens.slice(i + 2) };
   }
   return null;
 }
@@ -70,15 +66,10 @@ function memoryCommand(tokens) {
 function evaluateSegment(tokens, ctx) {
   const results = [];
   const mc = memoryCommand(tokens);
-  if (mc && mc.tool === 'knowledge') {
-    if (mc.sub === 'remove' || (mc.sub === 'migrate' && mc.args.some((a) => a === '--apply' || a === '--rollback'))) {
-      results.push({ decision: ASK, reason: `knowledge.js ${mc.sub}: confirm with the user.` });
-    }
-  }
+  if (mc && mc.sub === 'remove') results.push({ decision: ASK, reason: 'knowledge.js remove: confirm with the user.' });
   if (mc && ctx.subagent && ctx.sessionActive(ctx.dir)) {
-    const writes = mc.tool === 'knowledge' ? KNOWLEDGE_WRITES : NOTES_WRITES;
-    if (writes.has(mc.sub) && !(mc.tool === 'knowledge' && mc.sub === 'session' && ['status', 'report'].includes(mc.args[0]))) {
-      results.push({ decision: DENY, reason: `${mc.tool}.js ${mc.sub} from a subagent blocked: hand the lesson back to the orchestrator, which records it.` });
+    if (KNOWLEDGE_WRITES.has(mc.sub) && !(mc.sub === 'session' && ['status', 'report'].includes(mc.args[0]))) {
+      results.push({ decision: DENY, reason: `knowledge.js ${mc.sub} from a subagent blocked: hand the lesson back to the orchestrator, which records it.` });
     }
   }
   // Only real writes count: a redirection to a memory file or a writing program naming it (reading is free).

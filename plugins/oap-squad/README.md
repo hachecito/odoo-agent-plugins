@@ -81,7 +81,7 @@ Subagents cannot commit or push: the guard denies it and only the orchestrator d
 - The orchestrator opens a memory session (`mem.js session start`), runs `mem.js context` once and hands its output to the planner, which reads an entry's file only when the summary is not enough and cites the ids it relies on. Other agents get only the cited entries; a new failure gets one `mem.js search` with at most 3 results.
 - Agents return `[LESSON]` (with a suggested category and the proof they saw) and `[FINDING]`. Only the orchestrator records: lessons with `mem.js add`, proven ones as `verified`; findings in `hallazgos.md`; the task in `summary.md` with `mem.js task-summary`.
 - Verified lessons of a reusable topic that name nothing of the project are copied to global knowledge automatically; the final report lists them and how to remove each one. Details in the [oap-memory README](../oap-memory/README.md).
-- `scripts/tasks.js` creates the folders, maintains the index and migrates the 0.1.0 format (`tasks migrate`). Task statuses are `in-progress`, `completed`, `blocked`, `abandoned` and `migrated`; the Spanish ones from earlier versions are still accepted.
+- `scripts/tasks.js` creates the folders and maintains the index. Task statuses are `in-progress`, `completed`, `blocked` and `abandoned`.
 - The oap-memory hook (reminder to note findings) works while the memory session of `run` is open.
 
 ## Planned (next versions)

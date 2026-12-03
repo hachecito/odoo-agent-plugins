@@ -12,7 +12,7 @@ To understand a failure with the real data of the staging build before touching 
 
   By default, diagnostics only **read** (`search`, `read`, computed fields, `_compute_*`). Call a business method (`action_confirm`, `action_post`, `write` with automations…) only with the user's explicit OK and after checking it contacts nothing external; if that cannot be ensured, reproduce the failure in a test.
 - The guard decodes the script (it travels in base64 inside the command) and denies `commit(`, `auto_commit=True` and write SQL. An `odoo-bin shell` with the script outside the command (`< file`, interactive console) asks for confirmation: it cannot be reviewed.
-- **Client data**: staging is a neutralised copy of production with real data. The output is used in the task and the local report; it **never** goes to the project memory (`notes.js`) or the repo. Print only what is needed (ids, counts, states), not client names, emails or amounts unless they are needed.
+- **Client data**: staging is a neutralised copy of production with real data. The output is used in the task and the local report; it **never** goes to the project memory (`mem.js`) or the repo. Print only what is needed (ids, counts, states), not client names, emails or amounts unless they are needed.
 - Never type in the *Odoo shell* console the editor opens: it runs with an open transaction.
 
 ## 1. Prepare (local)
@@ -47,4 +47,4 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new <build> 'echo <base64> 
 
 - `EXIT=0` and the script's output: the script ran; a script error shows as a traceback **inside** the output.
 - `EXIT` other than 0 and empty output: the shell did not start (database, a module that fails to load); check the last error lines the command prints.
-- What the diagnostics confirm goes into a regression test ([tests.md](tests.md), and in the squad to the fixer). If it shows a fact useful for other tasks (a field, a method, a version quirk), note it with `notes.js` **without client data**.
+- What the diagnostics confirm goes into a regression test ([tests.md](tests.md), and in the squad to the fixer). If it shows a fact useful for other tasks (a field, a method, a version quirk), record it with `mem.js add` **without client data**.

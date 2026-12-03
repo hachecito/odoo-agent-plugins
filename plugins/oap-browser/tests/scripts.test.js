@@ -82,8 +82,8 @@ test('run activity: closed, finished or stale runs are inactive', () => {
   const path = require('path');
   const { isRunActive } = require('../scripts/lib/run');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-browser-'));
-  fs.mkdirSync(path.join(root, '.claude'));
-  const write = (run) => fs.writeFileSync(path.join(root, '.claude', 'oap-browser-run.json'), JSON.stringify(run));
+  fs.mkdirSync(path.join(root, '.oap', 'oap-browser'), { recursive: true });
+  const write = (run) => fs.writeFileSync(path.join(root, '.oap', 'oap-browser', 'run.json'), JSON.stringify(run));
   const now = Date.parse('2026-10-26T12:00:00Z');
   assert.strictEqual(isRunActive(root, now), false);
   write({ state: 'IMPLEMENTATION', history: [{ at: '2026-10-26T11:00:00Z' }] });
@@ -128,46 +128,19 @@ test('run-state: COMPLETED only from FINAL_VERIFICATION', () => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test('legacy .claude files: still loaded and protected, migrate moves them to .oap and excludes it', () => {
+test('config lives only in .oap/oap-browser/config.json; the repo root is three levels up', () => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const { loadConfig, migrateLegacy } = require('../scripts/lib/config');
-  const { spawnSync } = require('child_process');
-  const { loadNotes } = require('../../oap-memory/scripts/lib/notes');
-  const { evaluate } = require('../scripts/lib/policy');
+  const { loadConfig } = require('../scripts/lib/config');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-browser-'));
-  fs.mkdirSync(path.join(root, '.claude'));
-  fs.mkdirSync(path.join(root, '.git', 'info'), { recursive: true });
-  fs.writeFileSync(path.join(root, '.git', 'info', 'exclude'), '# local\n.claude/odoo-agent.json');
-  fs.writeFileSync(path.join(root, '.claude', 'odoo-agent.json'), JSON.stringify({ staging_branch: 'stg', production_branches: ['main'] }));
-  fs.writeFileSync(path.join(root, '.claude', 'oap-browser-run.json'), JSON.stringify({ state: 'COMPLETED' }));
-  fs.writeFileSync(path.join(root, '.claude', 'odoo-agent-notes.json'), JSON.stringify({ notes: [{ at: '2026-01-02', section: 'tests', text: 'Tests de x tardan 6 min', source: 'old' }] }));
-
-  const legacy = loadConfig(root);
-  assert.strictEqual(legacy.legacy, true);
-  assert.strictEqual(legacy.root, root);
-  const d = { loadConfig: () => legacy, branchOf: () => 'stg', runActive: () => true };
-  assert.strictEqual(evaluate({ tool_name: 'Bash', tool_input: { command: 'git push origin main' }, cwd: root }, d).decision, 'deny');
-  assert.strictEqual(evaluate({ tool_name: 'Edit', tool_input: { file_path: path.join(root, '.claude', 'odoo-agent.json') } }, d).decision, 'ask');
-  assert.strictEqual(evaluate({ tool_name: 'Bash', tool_input: { command: 'node C:/x/scripts/config.js migrate' } }, d).decision, 'ask');
-
-  const res = migrateLegacy(root);
-  assert.strictEqual(res.moved.length, 2);
-  // The old JSON notes are converted by oap-memory (config.js migrate runs this through mem.js).
-  assert.ok(fs.existsSync(path.join(root, '.claude', 'odoo-agent-notes.json')));
-  const conv = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'mem.js'), 'notes', 'migrate-legacy', '--dir', root], { encoding: 'utf8' });
-  assert.match(conv.stdout, /Legacy notes converted: 1/, conv.stderr);
-  assert.ok(fs.existsSync(path.join(root, '.oap', 'oap-browser', 'config.json')));
-  assert.ok(fs.existsSync(path.join(root, '.oap', 'oap-browser', 'run.json')));
-  assert.ok(!fs.existsSync(path.join(root, '.claude', 'odoo-agent-notes.json')));
-  const migrated = loadConfig(root);
-  assert.strictEqual(migrated.legacy, false);
-  assert.strictEqual(migrated.root, root);
-  const [note] = loadNotes(root).notes;
-  assert.deepStrictEqual([note.tag, note.text, note.at], ['tests', 'Tests de x tardan 6 min', '2026-01-02']);
-  assert.ok(fs.readFileSync(path.join(root, '.git', 'info', 'exclude'), 'utf8').split('\n').includes('.oap/'));
-  assert.strictEqual(migrateLegacy(root).excluded.length, 0); // idempotent
+  assert.strictEqual(loadConfig(root), null);
+  fs.mkdirSync(path.join(root, '.oap', 'oap-browser'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.oap', 'oap-browser', 'config.json'), JSON.stringify({ staging_branch: 'stg' }));
+  fs.mkdirSync(path.join(root, 'addons', 'x'), { recursive: true });
+  const loaded = loadConfig(path.join(root, 'addons', 'x'));
+  assert.strictEqual(loaded.root, root);
+  assert.strictEqual(loaded.config.staging_branch, 'stg');
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -294,21 +267,3 @@ test('diag: script is checked, gets an explicit rollback and one-line commands',
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test('config.js migrate and validate reach oap-memory through mem.js (old notes converted, old memory warned)', () => {
-  const fs = require('fs');
-  const os = require('os');
-  const path = require('path');
-  const { spawnSync } = require('child_process');
-  const cli = path.join(__dirname, '..', 'scripts', 'config.js');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-browser-'));
-  fs.mkdirSync(path.join(root, '.claude'));
-  fs.mkdirSync(path.join(root, '.git', 'info'), { recursive: true });
-  fs.writeFileSync(path.join(root, '.claude', 'odoo-agent.json'), JSON.stringify({ staging_branch: 'stg', production_branches: ['main'] }));
-  fs.writeFileSync(path.join(root, '.claude', 'odoo-agent-notes.json'), JSON.stringify({ notes: [{ at: '2026-01-02', section: 'tests', text: 'Tests de x tardan 6 min' }] }));
-  const mig = spawnSync(process.execPath, [cli, 'migrate', '--dir', root], { encoding: 'utf8' });
-  assert.match(mig.stdout, /Notes converted to \.oap\/memory\.md: 1/, mig.stderr);
-  const val = spawnSync(process.execPath, [cli, 'validate', '--dir', root], { encoding: 'utf8' });
-  assert.strictEqual(val.status, 0);
-  assert.match(val.stdout, /project memory in the old format/);
-  fs.rmSync(root, { recursive: true, force: true });
-});

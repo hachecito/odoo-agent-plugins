@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
-// Memory launcher of an Odoo Agent Plugin: runs knowledge.js (or notes.js with "mem.js notes ...") of oap-memory.
+// Memory launcher of an Odoo Agent Plugin: runs knowledge.js of oap-memory.
 // Identical copy in every plugin that uses the memory (a repo test checks it); the minimum version is read from
-// the plugin's memory.json. Usage: node mem.js <knowledge command> [args...] | notes <command> ... | --where
+// the plugin's memory.json. Usage: node mem.js <knowledge command> [args...] | --where
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -82,9 +82,7 @@ function main() {
     console.log(dir);
     return;
   }
-  const script = args[0] === 'notes' ? 'notes.js' : 'knowledge.js';
-  const rest = args[0] === 'notes' ? args.slice(1) : args;
-  const res = spawnSync(process.execPath, [path.join(dir, script), ...rest], { stdio: 'inherit' });
+  const res = spawnSync(process.execPath, [path.join(dir, 'knowledge.js'), ...args], { stdio: 'inherit' });
   process.exit(res.status === null ? 1 : res.status);
 }
 
