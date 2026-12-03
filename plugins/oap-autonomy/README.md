@@ -106,7 +106,7 @@ The Claude Code permission mode is not configured here: it belongs to Claude Cod
 cd plugins/oap-autonomy; npm test
 ```
 
-Behaviour evals for `claude plugin eval` live in `evals/`.
+Behaviour evals for `claude plugin eval` live in `evals/`. On Windows `claude plugin eval` refuses to grant Bash (it needs an OS sandbox), so only `human-decision` runs there; the other cases need Linux or macOS.
 
 ## Known limitations
 
