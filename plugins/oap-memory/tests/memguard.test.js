@@ -22,42 +22,40 @@ const sub = (command, o) => bash(command, { subagent: true, ...o });
 
 test('direct edits of the stores ask; reads and look-alike paths are free', () => {
   for (const f of ['C:\\repo\\.oap\\memory\\entries\\tests\\p-20261126-7f3a.md', '/home/u/.oap/knowledge/entries/odoo/g-20261126-aa10.md',
-    'C:/repo/.oap/memory/_index/catalog.jsonl', 'C:/repo/.oap/memory.md', 'C:/repo/.claude/odoosh-browser-notes.json']) {
+    'C:/repo/.oap/memory/_index/catalog.jsonl']) {
     assert.strictEqual(decide('Write', { file_path: f }), 'ask', f);
     assert.strictEqual(decide('Edit', { file_path: f }), 'ask', f);
   }
   assert.strictEqual(decide('Write', { file_path: 'C:\\repo\\.oap\\memoryx.md' }), null);
-  assert.strictEqual(decide('Write', { file_path: 'C:\\repo\\.oap\\odoosh-browser\\run.json' }), null);
+  assert.strictEqual(decide('Write', { file_path: 'C:\\repo\\.oap\\oap-browser\\run.json' }), null);
   assert.strictEqual(bash('cat .oap/memory/entries/tests/p-20261126-7f3a.md'), null);
-  assert.strictEqual(bash('sed -n 1,20p .oap/memory.md'), null);
-  assert.strictEqual(bash('sed -i s/a/b/ .oap/memory.md'), 'ask');
+  assert.strictEqual(bash('sed -n 1,20p .oap/memory/entries/tests/p-20261126-7f3a.md'), null);
+  assert.strictEqual(bash('sed -i s/a/b/ .oap/memory/entries/tests/p-20261126-7f3a.md'), 'ask');
   assert.strictEqual(bash('rm -rf .oap/memory/entries'), 'ask');
   assert.strictEqual(bash('echo x > ~/.oap/knowledge/entries/odoo/g-20261126-aa10.md'), 'ask');
   assert.strictEqual(decide('PowerShell', { command: 'Remove-Item -Recurse .oap\\memory\\entries' }), 'ask');
 });
 
-test('remove and migrate --apply/--rollback ask by any route; the rest gets no opinion (never allow)', () => {
+test('remove asks by any route; the rest gets no opinion (never allow)', () => {
   for (const c of ['node "C:/x/scripts/knowledge.js" remove g-20261126-aa10', 'node "C:/p/scripts/oap.js" knowledge remove p-20261126-7f3a',
-    'node "C:/p/scripts/mem.js" remove p-20261126-7f3a', 'node knowledge.js migrate --apply', 'node "C:/p/scripts/mem.js" migrate --rollback 20261126-101010',
+    'node "C:/p/scripts/mem.js" remove p-20261126-7f3a',
     'bash -c "node C:/x/knowledge.js remove g-20261126-aa10"']) {
     assert.strictEqual(bash(c), 'ask', c);
   }
-  for (const c of ['node knowledge.js search "picking lotes"', 'node knowledge.js add --title x --summary y --category tests', 'node knowledge.js migrate',
-    'node knowledge.js migrate --dry-run', 'node "C:/p/scripts/mem.js" context --task t.md', 'git status', 'npm test']) {
+  for (const c of ['node knowledge.js search "picking lotes"', 'node knowledge.js add --title x --summary y --category tests',
+    'node "C:/p/scripts/mem.js" context --task t.md', 'git status', 'npm test']) {
     assert.strictEqual(bash(c), null, c);
   }
 });
 
 test('subagents can read memory but not write it while a memory session is open', () => {
-  for (const cmd of ['add --title x', 'update p-20261126-7f3a --status verified', 'deprecate p-1', 'remove p-1', 'reindex', 'migrate --apply', 'task-summary --folder f', 'session start --source x', 'session end']) {
+  for (const cmd of ['add --title x', 'update p-20261126-7f3a --status verified', 'deprecate p-1', 'remove p-1', 'reindex', 'task-summary --folder f', 'session start --source x', 'session end']) {
     assert.strictEqual(sub(`node "C:/p/scripts/knowledge.js" ${cmd}`), 'deny', cmd);
     assert.strictEqual(sub(`node "C:/p/scripts/oap.js" knowledge ${cmd}`), 'deny', cmd);
     assert.strictEqual(sub(`node "C:/p/scripts/mem.js" ${cmd}`), 'deny', cmd);
   }
-  assert.strictEqual(sub('node "C:/p/scripts/oap.js" notes.js add --text x'), 'deny');
-  assert.strictEqual(sub('node "C:/p/scripts/mem.js" notes add --text x'), 'deny');
   for (const c of ['node "C:/p/scripts/knowledge.js" search "lotes"', 'node "C:/p/scripts/oap.js" knowledge.js get p-20261126-7f3a',
-    'node "C:/p/scripts/mem.js" session report', 'node "C:/p/scripts/oap.js" notes show', 'node "C:/p/scripts/mem.js" context --text x']) {
+    'node "C:/p/scripts/mem.js" session report', 'node "C:/p/scripts/mem.js" context --text x']) {
     assert.strictEqual(sub(c), null, c);
   }
   // Without an open session (outside a plugin task) subagent writes are not this hook's business, as before.

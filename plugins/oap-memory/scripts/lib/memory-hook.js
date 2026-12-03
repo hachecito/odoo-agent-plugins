@@ -1,24 +1,19 @@
 'use strict';
-const fs = require('fs');
 const path = require('path');
-const { memoryFile } = require('./notes');
 const { loadSession, saveSession, isSessionActive } = require('./session');
 
 const FAILURE_HINT_EVERY_MS = 10 * 60 * 1000;
-const NOTES_JS = path.resolve(__dirname, '..', 'notes.js').split(path.sep).join('/');
-const ADD_CMD = `node "${NOTES_JS}" add [--tag t] --text "I thought X, actually Y" --source "<task>"`;
+const KNOWLEDGE_JS = path.resolve(__dirname, '..', 'knowledge.js').split(path.sep).join('/');
+const ADD_CMD = `node "${KNOWLEDGE_JS}" add --title "<short fact>" --summary "I thought X, actually Y; do Z" --category <topic>`;
 
 /**
- * Tell whether something was noted since the session started: memory.md written (old format) or an entry added
- * to the knowledge store (knowledge.js records it in the session; notes.js add goes there once migrated).
- * @param {string} root - repo root
+ * Tell whether an entry was added to the knowledge store since the session started (knowledge.js records it).
+ * @param {string} root - repo root (unused, kept for the call signature)
  * @param {object} s - memory session
- * @returns {boolean} true if a note was added during this session
+ * @returns {boolean} true if an entry was added during this session
  */
 function memoryTouchedSinceStart(root, s) {
-  if ((s.items || []).some((k) => k.action === 'added')) return true;
-  const p = memoryFile(root);
-  return fs.existsSync(p) && fs.statSync(p).mtimeMs >= Date.parse(s.started_at);
+  return (s.items || []).some((k) => k.action === 'added');
 }
 
 /**

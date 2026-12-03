@@ -11,18 +11,18 @@
       "description": "Shared memory for the other plugins: project memory, task summaries and global knowledge with indexed search and safeguards."
     },
     {
-      "name": "odoosh-browser",
-      "source": "./plugins/odoosh-browser",
+      "name": "oap-browser",
+      "source": "./plugins/oap-browser",
       "description": "Agent for end-to-end Odoo tasks on Odoo.sh staging branches."
     },
     {
-      "name": "odoo-squad",
-      "source": "./plugins/odoo-squad",
+      "name": "oap-squad",
+      "source": "./plugins/oap-squad",
       "description": "Squad of autonomous agents (planner, implementer, tester, fixer, advisor and writer) for end-to-end Odoo tasks."
     },
     {
-      "name": "odoo-local-env",
-      "source": "./plugins/odoo-local-env",
+      "name": "oap-docker",
+      "source": "./plugins/oap-docker",
       "description": "Local Odoo environments on Docker for tests: restore an Odoo.sh backup or an empty database, upgrade and test modules, clean up."
     }
   ]

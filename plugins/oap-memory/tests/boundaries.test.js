@@ -18,12 +18,12 @@ test('declarations: plugins of other marketplaces are ignored; project names of 
   const foreign = path.join(base, 'foreign');
   fs.mkdirSync(own);
   fs.mkdirSync(foreign);
-  fs.writeFileSync(path.join(own, 'memory.json'), JSON.stringify({ source: 'odoosh-browser', project_terms: [{ file: 'c.json', keys: ['staging_branch'] }] }));
-  fs.writeFileSync(path.join(foreign, 'memory.json'), JSON.stringify({ source: 'odoosh-browser', global_categories: ['client-data'] }));
+  fs.writeFileSync(path.join(own, 'memory.json'), JSON.stringify({ source: 'oap-browser', project_terms: [{ file: 'c.json', keys: ['staging_branch'] }] }));
+  fs.writeFileSync(path.join(foreign, 'memory.json'), JSON.stringify({ source: 'oap-browser', global_categories: ['client-data'] }));
   const cfg = path.join(base, 'cfg');
   fs.mkdirSync(path.join(cfg, 'plugins'), { recursive: true });
   fs.writeFileSync(path.join(cfg, 'plugins', 'installed_plugins.json'), JSON.stringify({ plugins: {
-    'odoosh-browser@other-market': [{ installPath: foreign }], 'odoosh-browser@odoo-agent-plugins': [{ installPath: own }],
+    'oap-browser@other-market': [{ installPath: foreign }], 'oap-browser@odoo-agent-plugins': [{ installPath: own }],
   } }));
   const decls = loadDeclarations({ CLAUDE_CONFIG_DIR: cfg }, path.join(base, 'nohome'));
   assert.ok(!decls.some((d) => d.global_categories.includes('client-data')), JSON.stringify(decls));
@@ -54,13 +54,13 @@ test('the first write of any kind keeps .oap/ out of git status', () => {
   fs.rmSync(base, { recursive: true, force: true });
 });
 
-test('run-state close and COMPLETED/FAILED close the memory session (odoosh-browser)', () => {
-  const runState = path.join(PLUGINS, 'odoosh-browser', 'scripts', 'run-state.js');
+test('run-state close and COMPLETED/FAILED close the memory session (oap-browser)', () => {
+  const runState = path.join(PLUGINS, 'oap-browser', 'scripts', 'run-state.js');
   const { isSessionActive } = require('../scripts/lib/session');
   const base = tmp();
   const root = path.join(base, 'repo');
-  fs.mkdirSync(path.join(root, '.oap', 'odoosh-browser'), { recursive: true });
-  fs.writeFileSync(path.join(root, '.oap', 'odoosh-browser', 'config.json'), JSON.stringify({ staging_branch: 'stg', production_branches: ['main'] }));
+  fs.mkdirSync(path.join(root, '.oap', 'oap-browser'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.oap', 'oap-browser', 'config.json'), JSON.stringify({ staging_branch: 'stg', production_branches: ['main'] }));
   const env = { ...process.env, OAP_HOME: path.join(base, 'home'), OAP_MEMORY: path.join(PLUGINS, 'oap-memory') };
   const k = (...a) => spawnSync(process.execPath, [KNOWLEDGE, ...a, '--dir', root], { encoding: 'utf8', env });
   const rs = (...a) => spawnSync(process.execPath, [runState, ...a, '--dir', root], { encoding: 'utf8', env });
@@ -74,14 +74,14 @@ test('run-state close and COMPLETED/FAILED close the memory session (odoosh-brow
   rs('init', '--task', 'nueva');
   assert.deepStrictEqual([loadSession(root).task, loadSession(root).items.length], ['nueva', 0]);
   // The skill's own "session start" right after init still wins (squad names itself).
-  k('session', 'start', '--source', 'odoo-squad', '--task', 'nueva');
-  assert.strictEqual(loadSession(root).source, 'odoo-squad');
+  k('session', 'start', '--source', 'oap-squad', '--task', 'nueva');
+  assert.strictEqual(loadSession(root).source, 'oap-squad');
   rs('state', 'PLANNING');
   assert.strictEqual(isSessionActive(root), true);
   rs('close');
   assert.strictEqual(isSessionActive(root), false);
   rs('init', '--task', 't2');
-  k('session', 'start', '--source', 'odoosh-browser');
+  k('session', 'start', '--source', 'oap-browser');
   rs('state', 'FAILED');
   assert.strictEqual(isSessionActive(root), false);
   fs.rmSync(base, { recursive: true, force: true });

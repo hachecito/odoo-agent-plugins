@@ -1,0 +1,20 @@
+{
+  "name": "oap-squad",
+  "version": "0.10.0",
+  "description": "Squad of autonomous Odoo agents: plans, implements, tests, fixes and consults an advisor, end to end, on top of the oap-browser safeguards and the oap-memory memory.",
+  "author": {
+    "name": "hachecito"
+  },
+  "license": "MIT",
+  "keywords": [
+    "odoo",
+    "odoo.sh",
+    "agents",
+    "squad",
+    "automation"
+  ],
+  "dependencies": [
+    "oap-browser",
+    "oap-memory"
+  ]
+}

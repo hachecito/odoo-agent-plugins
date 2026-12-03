@@ -11,7 +11,7 @@ const { tokenize, loadIndex, indexFiles } = require('../scripts/lib/knowledge/in
 const { search, formatResults, context } = require('../scripts/lib/knowledge/search');
 
 const CLI = path.join(__dirname, '..', 'scripts', 'knowledge.js');
-// A plugin declaration like odoosh-browser's: project names come from .oap/odoosh-browser/config.json.
+// A plugin declaration like oap-browser's: project names come from .oap/oap-browser/config.json.
 const PLUGINS = path.join(__dirname, 'fixtures', 'odoosh-like');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'oap-knowledge-'));
 
@@ -35,8 +35,8 @@ function put(store, over, body = '## Fact\nx\n') {
 function repo(modules = []) {
   const base = tmp();
   const root = path.join(base, 'repo');
-  fs.mkdirSync(path.join(root, '.oap', 'odoosh-browser'), { recursive: true });
-  fs.writeFileSync(path.join(root, '.oap', 'odoosh-browser', 'config.json'), JSON.stringify({ staging_branch: 'stg-agent', odoo_version: '18.0' }));
+  fs.mkdirSync(path.join(root, '.oap', 'oap-browser'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.oap', 'oap-browser', 'config.json'), JSON.stringify({ staging_branch: 'stg-agent', odoo_version: '18.0' }));
   for (const m of modules) {
     fs.mkdirSync(path.join(root, m), { recursive: true });
     fs.writeFileSync(path.join(root, m, '__manifest__.py'), '{}');
@@ -266,7 +266,7 @@ test('promotion: OCA submodules and generic branch names do not block reusable k
   const terms = projectTerms(r.root, ['staging', 'acme-prod']);
   assert.ok(terms.includes('my_module') && terms.includes('acme-prod'), terms.join());
   for (const t of ['queue_job', 'web_responsive', 'staging']) assert.ok(!terms.includes(t), t);
-  fs.writeFileSync(path.join(r.root, '.oap', 'odoosh-browser', 'config.json'), JSON.stringify({ staging_branch: 'staging' }));
+  fs.writeFileSync(path.join(r.root, '.oap', 'oap-browser', 'config.json'), JSON.stringify({ staging_branch: 'staging' }));
   const res = cli(r, 'add', '--title', 'queue_job en builds de staging de Odoo.sh', '--summary', 'Los jobs no corren en staging hasta activar el canal root.',
     '--category', 'odoo-sh', '--status', 'verified', '--evidence', 'https://github.com/OCA/queue/blob/18.0/queue_job/README.rst');
   assert.match(res.out, /Promoted to global/, res.out);
@@ -308,22 +308,22 @@ test('duplicates: distinct real lessons do not collide; the refusal shows the ov
 
 test('task-summary, session recording and report: what was added and promoted is listed with how to undo it', () => {
   const r = repo();
-  const folder = path.join(r.root, '.oap', 'odoo-squad', 'tasks', '20261126-fix-lotes');
+  const folder = path.join(r.root, '.oap', 'oap-squad', 'tasks', '20261126-fix-lotes');
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, 'task.md'), '# Corregir lotes en recepciones\n\nLas recepciones parciales pierden el lote.\n');
-  assert.match(cli(r, 'session', 'start', '--source', 'odoosh-browser', '--task', '20261126-fix-lotes').out, /Memory session open for odoosh-browser/);
+  assert.match(cli(r, 'session', 'start', '--source', 'oap-browser', '--task', '20261126-fix-lotes').out, /Memory session open for oap-browser/);
   cli(r, 'add', '--title', 'Lotes y series en tests de stock', '--summary', 'Usar lot_producer_id en Odoo 18 para los tests de lotes.', '--category', 'tests',
     '--status', 'verified', '--evidence', 'odoo/odoo@18.0:addons/stock/models/stock_lot.py:10');
   const ts = cli(r, 'task-summary', '--folder', folder, '--summary', 'Se conserva el lote al validar recepciones parciales.', '--outcome', 'completed', '--modules', 'stock_custom');
   assert.match(ts.out, /Task summary t-20261126-\S+ \(completed\)/);
   assert.match(cli(r, 'search', 'recepciones lote', '--scope', 'task').out, /task · completed[\s\S]*Corregir lotes en recepciones/);
-  // Rewriting keeps the same id (idempotent with the migration formula).
+  // Rewriting keeps the same id.
   const again = cli(r, 'task-summary', '--folder', folder, '--summary', 'Corregido y verificado en staging.', '--outcome', 'completed');
   assert.strictEqual(/Task summary (t-\S+)/.exec(again.out)[1], /Task summary (t-\S+)/.exec(ts.out)[1]);
   const items = JSON.parse(cli(r, 'session', 'report', '--json').out).items;
   assert.deepStrictEqual(items.map((k) => k.action), ['added', 'promoted']);
   const entryFile = fs.readdirSync(path.join(r.root, '.oap', 'memory', 'entries', 'tests'))[0];
-  assert.match(fs.readFileSync(path.join(r.root, '.oap', 'memory', 'entries', 'tests', entryFile), 'utf8'), /^source: odoosh-browser$/m);
+  assert.match(fs.readFileSync(path.join(r.root, '.oap', 'memory', 'entries', 'tests', entryFile), 'utf8'), /^source: oap-browser$/m);
   const report = cli(r, 'session', 'report').out;
   assert.match(report, /## Knowledge[\s\S]*Added to project memory: p-[\s\S]*Promoted to global knowledge: p-\S+ "Lotes y series en tests de stock" → g-\S+ \(remove from global: knowledge\.js remove g-/);
   assert.match(cli(r, 'task-summary', '--folder', path.join(r.root, '..'), '--summary', 'x').out, /No task\.md|outside the store/);
@@ -340,25 +340,13 @@ test('task-summary, session recording and report: what was added and promoted is
   fs.rmSync(r.base, { recursive: true, force: true });
 });
 
-test('context in a project not migrated yet starts with its old notes', () => {
+test('context stays within its budget with many entries; --task reads the task file', () => {
   const r = repo();
-  fs.writeFileSync(path.join(r.root, '.oap', 'memory.md'), '# Project memory (.oap)\n\n- **odoo-sh** Host SSH del build staging: 1@p-staging-1.dev.odoo.com _(2026-11-12)_\n');
-  const out = cli(r, 'context', '--text', 'cualquier tarea').out;
-  assert.match(out, /## Project notes \(old format: migrate with knowledge\.js migrate\)\n- \(odoo-sh\) Host SSH del build staging/);
-  fs.rmSync(r.base, { recursive: true, force: true });
-});
-
-test('context stays within its budget with a full old memory.md and many entries; --task reads the task file', () => {
-  const r = repo();
-  const words = 'stock picking lotes series recepcion factura asiento ruta almacen tarifa'.split(' ');
-  const notes = Array.from({ length: 100 }, (_, i) => `- **tests** Nota ${i} sobre ${words[i % 10]} ${'con detalle de lotes y recepciones '.repeat(16).trim()} _(2026-11-1${i % 10})_`);
-  fs.writeFileSync(path.join(r.root, '.oap', 'memory.md'), `# Project memory (.oap)\n\n${notes.join('\n')}\n`);
   const store = projectStore(r.root);
   for (let i = 1; i < 80; i++) put(store, { id: `p-20261126-${String(i).padStart(4, '0')}`, title: `Lotes en recepciones ${i}`, summary: 'otro texto de relleno sobre lotes '.repeat(10).trim() });
   const task = path.join(r.base, 'task.md');
   fs.writeFileSync(task, '# Corregir lotes en recepciones\n\nLas recepciones parciales pierden el lote.\n');
   const out = cli(r, 'context', '--task', task, '--budget', '1500').out;
-  assert.match(out, /## Project notes \(old format/);
   assert.match(out, /## Relevant knowledge/);
   assert.ok(out.length <= 1500 * 4 + 300, `${out.length} chars`);
   fs.rmSync(r.base, { recursive: true, force: true });

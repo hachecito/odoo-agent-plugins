@@ -10,12 +10,12 @@ const { validateEntry } = require('./validate');
 const CATEGORY_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
 /**
- * Project store: <repo>/.oap/memory (entries) plus task summaries in .oap/odoo-squad/tasks/<id>/summary.md.
+ * Project store: <repo>/.oap/memory (entries) plus task summaries in .oap/oap-squad/tasks/<id>/summary.md.
  * @param {string} root - repo root
  * @returns {{kind: string, prefix: string, dir: string, tasksDir: string}} store descriptor
  */
 function projectStore(root) {
-  return { kind: 'project', prefix: 'p', dir: path.join(root, '.oap', 'memory'), tasksDir: path.join(root, '.oap', 'odoo-squad', 'tasks') };
+  return { kind: 'project', prefix: 'p', dir: path.join(root, '.oap', 'memory'), tasksDir: path.join(root, '.oap', 'oap-squad', 'tasks') };
 }
 
 /**
@@ -202,7 +202,30 @@ function deleteEntry(store, id) {
   return true;
 }
 
+/**
+ * SHA-1 of a normalized text (trimmed, single spaces, lowercase).
+ * @param {string} text - text
+ * @returns {string} 40 hex chars
+ */
+function hashText(text) {
+  return crypto.createHash('sha1').update(String(text).trim().replace(/\s+/g, ' ').toLowerCase()).digest('hex');
+}
+
+/**
+ * Cut text at a word boundary.
+ * @param {string} text - text
+ * @param {number} max - maximum length
+ * @returns {string} text, with "..." when cut
+ */
+function cut(text, max) {
+  const s = String(text).trim().replace(/\s+/g, ' ');
+  if (s.length <= max) return s;
+  const head = s.slice(0, max - 3);
+  const sp = head.lastIndexOf(' ');
+  return `${(sp > max * 0.6 ? head.slice(0, sp) : head).replace(/[\s,;:.-]+$/, '')}...`;
+}
+
 module.exports = {
   projectStore, globalStore, today, newId, safeJoin, entryPath, listSources, sourcePath, findEntryFile,
-  readEntryFile, storeLock, ensureStore, writeEntry, deleteEntry, withLock, CATEGORY_RE,
+  readEntryFile, storeLock, ensureStore, writeEntry, deleteEntry, withLock, hashText, cut, CATEGORY_RE,
 };

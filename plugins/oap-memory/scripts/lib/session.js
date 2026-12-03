@@ -4,7 +4,7 @@
 const path = require('path');
 const { writeFileAtomic, readFileStable } = require('./fsatomic');
 
-// A session idle for longer than this is considered closed (same as an odoosh-browser task).
+// A session idle for longer than this is considered closed (same as an oap-browser task).
 const SESSION_STALE_HOURS = 24;
 // After a session closes (e.g. the run reached COMPLETED), the closing lessons are still listed in its report.
 const REPORT_GRACE_HOURS = 6;
