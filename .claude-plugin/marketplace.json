@@ -24,6 +24,11 @@
       "name": "oap-docker",
       "source": "./plugins/oap-docker",
       "description": "Local Odoo environments on Docker for tests: restore an Odoo.sh backup or an empty database, upgrade and test modules, clean up."
+    },
+    {
+      "name": "oap-autonomy",
+      "source": "./plugins/oap-autonomy",
+      "description": "Autonomy profiles, a decision engine and task continuity for any project: decides routine matters alone, escalates human decisions, keeps working until the acceptance criteria are met. Never grants permissions."
     }
   ]
 }

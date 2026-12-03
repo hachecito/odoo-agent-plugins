@@ -1,0 +1,8 @@
+{
+  "name": "oap-autonomy",
+  "version": "0.1.0",
+  "description": "Decision and continuity policy for long tasks: autonomy profiles, a decision engine that separates routine calls from human decisions, goal tracking that keeps the turn open until the acceptance criteria are met, loop guards and a human gate for destructive actions. It never grants permissions.",
+  "author": { "name": "hachecito" },
+  "license": "MIT",
+  "keywords": ["autonomy", "agents", "decisions", "human-in-the-loop", "continuity"]
+}
