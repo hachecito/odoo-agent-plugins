@@ -13,6 +13,8 @@ const SAFETY_LEVELS = ['ask', 'deny'];
 const PLUGIN_DIR = path.join('.oap', 'oap-autonomy');
 
 const DEFAULTS = {
+  // false: no guidance, no continuity, no question handling; the human gate (safety) stays on.
+  enabled: true,
   profile: 'balanced',
   // Per-profile overrides of the decision matrix thresholds, e.g. {"balanced": {"low": {"act": 0.7}}}; "ask the user" cells stay fixed.
   thresholds: {},
@@ -132,6 +134,7 @@ function mergeConfig(base, over) {
  */
 function validateConfig(c) {
   const problems = [];
+  if (typeof c.enabled !== 'boolean') problems.push('enabled must be true or false.');
   if (!PROFILES.includes(c.profile)) problems.push(`profile must be one of ${PROFILES.join(', ')}.`);
   const k = c.continuity || {};
   for (const key of ['max_continuations', 'max_no_progress', 'max_same_failure']) {
@@ -184,15 +187,35 @@ function loadConfig(root) {
  */
 function saveProfile(profile, opts = {}) {
   if (!PROFILES.includes(profile)) throw new Error(`Unknown profile "${profile}". Valid: ${PROFILES.join(', ')}`);
+  return saveKeys({ profile }, opts);
+}
+
+/**
+ * Turn the plugin on or off (guidance, continuity and question handling; the human gate always stays).
+ * @param {boolean} enabled - true = on
+ * @param {{root?: string, project?: boolean}} opts - project: write the repo file instead of the global one
+ * @returns {string} file written
+ */
+function saveEnabled(enabled, opts = {}) {
+  return saveKeys({ enabled: Boolean(enabled) }, opts);
+}
+
+/**
+ * Merge top-level keys into the global or the repo config file.
+ * @param {object} keys - keys to set
+ * @param {{root?: string, project?: boolean}} opts - project: write the repo file
+ * @returns {string} file written
+ */
+function saveKeys(keys, opts) {
   const file = opts.project ? projectConfigPath(opts.root) : globalConfigPath();
   const { data, error } = readJson(file);
   if (error) throw new Error(error);
-  writeFileAtomic(file, `${JSON.stringify({ ...(data || {}), profile }, null, 2)}\n`);
+  writeFileAtomic(file, `${JSON.stringify({ ...(data || {}), ...keys }, null, 2)}\n`);
   if (opts.project) ensureExcluded(opts.root);
   return file;
 }
 
 module.exports = {
   PROFILES, DEFAULTS, PLUGIN_DIR, homeDir, globalConfigPath, projectConfigPath, findProjectRoot, ensureExcluded, loadConfig,
-  validateConfig, mergeConfig, saveProfile,
+  validateConfig, mergeConfig, saveProfile, saveEnabled,
 };

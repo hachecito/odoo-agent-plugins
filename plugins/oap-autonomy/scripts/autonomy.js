@@ -2,13 +2,14 @@
 'use strict';
 // oap-autonomy CLI: profile, decision classification and the goal ledger of the task in progress.
 const path = require('path');
-const { findProjectRoot, loadConfig, saveProfile, PROFILES } = require('./lib/config');
+const { findProjectRoot, loadConfig, saveProfile, saveEnabled, PROFILES } = require('./lib/config');
 const { classify, describeProfile, CATEGORIES } = require('./lib/decide');
 const ledger = require('./lib/ledger');
 const { readBrowserRun, searchPrecedents, findMemoryCli } = require('./lib/adapters');
 
 const USAGE = `Usage: autonomy.js <command> [options]   (--dir <project> works everywhere)
   status [--json]
+  on | off [--project]   (user only; off keeps the confirmation before destructive commands)
   profile [show] | profile set <conservative|balanced|full-autonomy> [--project]   (user only)
   explain
   decide [--about "<topic>"] [--reversibility trivial|easy|costly|irreversible] [--scope local|module|cross-module|system]
@@ -86,6 +87,7 @@ function status(root, flags) {
   };
   if (one(flags, 'json')) return console.log(JSON.stringify(data, null, 2));
   console.log([
+    `Status: ${config.enabled ? 'on' : 'OFF (only the confirmation before destructive commands is active)'}`,
     `Profile: ${config.profile}${sources.length ? ` (${sources.join(', ')})` : ' (default)'}`,
     ...problems.map((p) => `Config problem: ${p}`),
     `Continuity: ${config.continuity.enabled ? 'on' : 'off'} · max ${config.continuity.max_continuations} continuations, ${config.continuity.max_no_progress} stops without progress`,
@@ -255,6 +257,16 @@ function main() {
   if (cmd === 'explain') return explain(root);
   if (cmd === 'decide') return decide(root, args.flags);
   if (cmd === 'goal') return goal(root, sub, args);
+  if (cmd === 'on' || cmd === 'off') {
+    try {
+      const file = saveEnabled(cmd === 'on', { root, project: Boolean(one(args.flags, 'project')) });
+      return console.log(cmd === 'on'
+        ? `oap-autonomy on (${file}). The guidance arrives at the next session start; continuity and question handling apply now.`
+        : `oap-autonomy off (${file}): no guidance, continuity or question handling; the confirmation before destructive commands stays. Guidance already given in this session stays in context until a new session.`);
+    } catch (err) {
+      return fail(err.message);
+    }
+  }
   if (cmd === 'profile') {
     if (!sub || sub === 'show') return console.log(loadConfig(root).config.profile);
     if (sub === 'set') {

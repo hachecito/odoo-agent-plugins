@@ -46,6 +46,12 @@ function handle(event, deps = {}) {
   // Hot path (every tool call): no git call to find the root.
   const root = findProjectRoot(cwd, { git: name === 'SessionStart' });
   const { config } = loadConfig(root);
+  // Switched off: only the human gate keeps working (it only asks for confirmation, never decides).
+  if (config.enabled === false) {
+    if (name !== 'PreToolUse' || event.tool_name === 'AskUserQuestion') return null;
+    const result = safety.evaluate(event, config);
+    return result ? preToolUse(result.decision, result.reason) : null;
+  }
 
   if (name === 'SessionStart') {
     const goal = ownGoal(root, event);

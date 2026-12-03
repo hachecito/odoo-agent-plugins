@@ -205,3 +205,18 @@ test('an oap-browser run is found from a subfolder of the repo', () => {
   assert.strictEqual(stop(sub).decision, 'block');
   cleanup();
 });
+
+test('switched off: no guidance, no continuity, no question handling; the human gate stays', () => {
+  const { root, cleanup } = project();
+  require('../scripts/lib/config').saveEnabled(false);
+  start(root);
+  assert.strictEqual(stop(root), null);
+  assert.strictEqual(stop(root, { last_assistant_message: '¿Quieres que ejecute los tests?' }), null);
+  assert.strictEqual(handle({ hook_event_name: 'SessionStart', cwd: root, source: 'startup' }), null);
+  assert.strictEqual(handle({ hook_event_name: 'PreToolUse', cwd: root, tool_name: 'AskUserQuestion', tool_input: { questions: [{ question: '¿Sigo?' }] } }), null);
+  const gate = handle({ hook_event_name: 'PreToolUse', cwd: root, tool_name: 'Bash', tool_input: { command: 'git reset --hard' } });
+  assert.strictEqual(gate.hookSpecificOutput.permissionDecision, 'ask');
+  require('../scripts/lib/config').saveEnabled(true, { root, project: true });
+  assert.strictEqual(stop(root).decision, 'block');
+  cleanup();
+});

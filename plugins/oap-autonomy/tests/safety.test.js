@@ -53,3 +53,8 @@ test('remote commands to Odoo.sh hosts are left to the oap-browser guard', () =>
   assert.strictEqual(sh('ssh u@proj.dev.odoo.com "psql -c \\"DELETE FROM x;\\""'), null);
   assert.strictEqual(sh('ssh admin@db.example.org "rm -rf /var/lib/data"').decision, 'ask');
 });
+
+test('switching the plugin on or off is a user action', () => {
+  assert.strictEqual(sh('node /x/scripts/autonomy.js off').decision, 'ask');
+  assert.strictEqual(sh('node /x/scripts/autonomy.js on --project').decision, 'ask');
+});

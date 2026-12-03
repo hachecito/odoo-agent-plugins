@@ -23,7 +23,7 @@ No dependencies. With `oap-memory` installed it reads decision precedents; with 
 | Command | What it does |
 |---|---|
 | `/oap-autonomy:goal <task>` | Frames the task as checkable acceptance criteria and works until they are met. |
-| `/oap-autonomy:mode [status \| set <profile> [--project] \| explain]` | Shows or changes the profile. |
+| `/oap-autonomy:mode [status \| on \| off \| set <profile> [--project] \| explain]` | Shows or changes the profile, or switches the plugin off when you want full control. |
 | `/oap-autonomy:review` | Independent check (advisor agent, Opus) of whether the goal's evidence supports each criterion. |
 | `decision-policy` skill | Loaded by Claude when it is unsure whether to decide or ask. |
 | `advisor` agent | Opus advisor for hard technical calls outside oap-squad (the squad keeps `squad-advisor`). |
@@ -75,12 +75,17 @@ The built-in `/goal` command remains available as a manual complement; it sends 
 
 For any project, in every profile, `ask` before: recursive deletes outside temp and build folders, `git reset --hard`, `git clean -f`, force push, `git branch -D`, `git stash clear`, discarding all changes, SQL `DROP`/`TRUNCATE`/`DELETE` or `UPDATE` without `WHERE`, `dropdb`, deleting Docker volumes, `kubectl delete`, `terraform destroy`, `chmod 777`, and editing `.claude/settings*.json` or the autonomy config (so Claude cannot change its own profile). `safety.production_patterns` adds commands to deny. It still applies under `yolo` and `bypassPermissions`.
 
+## On / off
+
+`/oap-autonomy:mode off` (global) or `off --project` (this repo) switches off the guidance, the automatic continuation and the question handling, so you keep full control, without uninstalling. The confirmation before destructive commands stays. `on` brings it back. Guidance already given in a session stays in its context until a new session starts.
+
 ## Configuration
 
 Global `~/.oap/autonomy/config.json`, overridden per repo by `.oap/oap-autonomy/config.json`:
 
 ```json
 {
+  "enabled": true,
   "profile": "balanced",
   "thresholds": {},
   "continuity": { "enabled": true, "max_continuations": 20, "max_no_progress": 3, "max_same_failure": 3, "max_minutes": null },

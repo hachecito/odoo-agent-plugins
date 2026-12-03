@@ -112,7 +112,7 @@ function segmentRules(tokens, cfg) {
   // Changing the autonomy profile is the user's call, never the agent's.
   if (args.some((a) => /(^|[\\/])autonomy\.js$/i.test(a))) {
     const i = args.findIndex((a) => /(^|[\\/])autonomy\.js$/i.test(a));
-    if (lower[i + 1] === 'profile' && lower[i + 2] === 'set') {
+    if ((lower[i + 1] === 'profile' && lower[i + 2] === 'set') || ['on', 'off'].includes(lower[i + 1])) {
       out.push({ decision: cfg.safety.security_changes, reason: 'Changing the autonomy profile: only the user decides it.' });
     }
   }
