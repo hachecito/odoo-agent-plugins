@@ -17,6 +17,7 @@ const RELEVANT = /\b(rm|rmdir|del|erase|rd|remove-item|ri|git|drop|truncate|dele
 const DISPOSABLE = /(^|[\\/])(tmp|temp|\.tmp|node_modules|dist|build|out|coverage|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.cache|\.next|\.turbo|target)([\\/]|$)/i;
 // Files that hold permissions or the autonomy profile: changing them is a security decision.
 const SECURITY_FILE = /(^|[\\/])\.claude[\\/]settings(\.local)?\.json$|(^|[\\/])\.oap[\\/](oap-autonomy|autonomy)[\\/]config\.json$/i;
+const ODOO_HOST = /(^|@)[\w.-]+\.odoo\.(com|sh)$/i;
 const SQL_DESTRUCTIVE = [
   [/\bdrop\s+(table|database|schema|view|index|user|role)\b/i, 'SQL DROP'],
   [/\btruncate\s+(table\s+)?[\w."]+/i, 'SQL TRUNCATE'],
@@ -136,11 +137,14 @@ function evaluateCommand(command, cfg, depth = 0) {
   for (const re of cfg.safety.production_patterns || []) {
     if (new RegExp(re, 'i').test(command)) results.push({ decision: DENY, reason: `Matches a production pattern (${re}): production is off limits.` });
   }
+  // Remote commands to Odoo.sh hosts belong to the oap-browser guard, which knows staging from production.
+  const segments = splitCommand(command).filter((t) => !(programName(t[0] || '') === 'ssh' && t.slice(1).some((a) => ODOO_HOST.test(a))));
+  const local = segments.map((t) => [...t, ...(t.redirects || [])].join(' ')).join(' ; ');
   for (const [re, label] of SQL_DESTRUCTIVE) {
-    if (re.test(command)) results.push({ decision: cfg.safety.destructive, reason: `${label} deletes or rewrites data.` });
+    if (re.test(local)) results.push({ decision: cfg.safety.destructive, reason: `${label} deletes or rewrites data.` });
   }
-  if (!RELEVANT.test(command)) return strictest(results);
-  for (const tokens of splitCommand(command)) {
+  if (!RELEVANT.test(local)) return strictest(results);
+  for (const tokens of segments) {
     results.push(...segmentRules(tokens, cfg));
     if (depth < 3) {
       for (const t of tokens.slice(1)) if (/\s/.test(t) && RELEVANT.test(t)) results.push(evaluateCommand(t, cfg, depth + 1));

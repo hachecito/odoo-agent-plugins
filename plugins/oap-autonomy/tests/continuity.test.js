@@ -161,3 +161,47 @@ test('AskUserQuestion: trivial ones are denied with a reason, real ones pass, ne
   assert.strictEqual(ask([{ question: '¿Quieres que continúe?', options: [{ label: 'Sí' }] }]), null);
   cleanup();
 });
+
+test('scenario 11b: an error loop between stops stalls after the change-strategy warning', () => {
+  const { root, cleanup } = project();
+  start(root, ['Tests pass']);
+  const fail = () => handle({ hook_event_name: 'PostToolUseFailure', session_id: 's1', cwd: root, tool_name: 'Bash', error: 'Exit code 1\nModuleNotFoundError: No module named foo' });
+  const outs = [];
+  for (let i = 0; i < 4; i++) {
+    fail();
+    outs.push(stop(root, { stop_hook_active: i > 0 }));
+    // Some ledger activity between stops, so only the repeated error can stall it.
+    const g = ledger.loadGoal(root);
+    ledger.saveGoal(root, g);
+  }
+  assert.match(outs[2].reason, /change strategy/);
+  assert.match(outs[3].reason, /same error keeps repeating/);
+  cleanup();
+});
+
+test('failure signatures skip the "Exit code" header and normalise values', () => {
+  assert.strictEqual(ledger.failureSignature('Exit code 2\nls: cannot access \'/x/y/z\': No such file or directory'), 'ls: cannot access <v>: no such file or directory');
+  assert.strictEqual(ledger.failureSignature('Exit code 1'), 'exit code <n>');
+  assert.notStrictEqual(ledger.failureSignature('Exit code 1\nError A'), ledger.failureSignature('Exit code 1\nError B'));
+});
+
+test('a goal idle for more than a day is archived, not adopted', () => {
+  const { root, cleanup } = project();
+  start(root);
+  const g = ledger.loadGoal(root);
+  g.updated_at = new Date(Date.now() - 30 * 3600 * 1000).toISOString();
+  ledger.saveGoal(root, g, { touch: false });
+  assert.strictEqual(stop(root), null);
+  assert.strictEqual(ledger.loadGoal(root), null);
+  cleanup();
+});
+
+test('an oap-browser run is found from a subfolder of the repo', () => {
+  const { root, cleanup } = project();
+  require('fs').rmSync(require('path').join(root, '.oap', 'oap-autonomy'), { recursive: true });
+  writeRun(root, {});
+  const sub = require('path').join(root, 'addons', 'mod');
+  require('fs').mkdirSync(sub, { recursive: true });
+  assert.strictEqual(stop(sub).decision, 'block');
+  cleanup();
+});

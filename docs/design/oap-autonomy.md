@@ -416,3 +416,19 @@ Compara el plugin contra la línea base sin plugin. Tiene coste en tokens; lo la
 2. Adaptador de `run.json` en vez de un segundo registro para las tareas Odoo.
 3. Stop hook de tipo command, determinista, en vez de `prompt`/`/goal`, para que no haya coste por Stop.
 4. Fichero de config propio para no chocar con `autonomy` de oap-browser.
+
+---
+
+## Desviaciones respecto al diseño (implementación, 2026-12-03)
+
+- Se eliminan `questions.judge` (sin juez por modelo, por decisión del usuario) y `memory.record_decisions`. Las decisiones se llevan a memoria desde la skill, con `knowledge.js add`.
+- **Bucle de errores:** a la tercera repetición de la misma firma se avisa de que cambie de estrategia. Si se repite otra vez sin avance en los criterios, se considera estancamiento. Los fallos no cuentan como progreso.
+- **Estancamiento:** no se deja parar directamente. Se bloquea una última vez para que Claude explique qué queda pendiente, qué intentó y qué necesita, y en la parada siguiente el objetivo se archiva como `stalled`.
+- **Objetivos inactivos más de 24 h:** se archivan como `abandoned` y otra sesión no los adopta. Es la misma regla que las runs de oap-browser.
+- **Raíz del proyecto:** cualquier `.oap/` de proyecto; si no hay, `CLAUDE_PROJECT_DIR`, después git y por último el cwd. La primera escritura añade `.oap/` a `.git/info/exclude`.
+- **Comandos `ssh` a hosts `*.odoo.com` y `*.odoo.sh`:** la compuerta no opina, porque los gobierna el guard de oap-browser.
+- **Firma de error:** se omite la línea «Exit code N» con la que Claude Code abre los errores de Bash. Comprobado con un evento real: el campo es `error`.
+- **Verificado en real** con `claude -p` y `--plugin-dir`:
+  - la guía de SessionStart llega al modelo;
+  - el Stop hook bloquea y el control de estancamiento corta el bucle;
+  - cuando el Stop hook de oap-memory y el de oap-autonomy bloquean en el mismo turno, Claude recibe los dos mensajes.

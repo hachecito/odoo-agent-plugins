@@ -1,3 +1,4 @@
 node_modules/
 .oap/
 .claude/settings.local.json
+plugins/*/evals/results/

@@ -49,24 +49,50 @@ function projectConfigPath(root) {
 }
 
 /**
- * Project root: nearest folder with .oap/oap-autonomy, else the git top level, else the folder itself.
+ * Project root: nearest folder with a project .oap/ (any OAP plugin's), else CLAUDE_PROJECT_DIR when it contains the
+ * folder, else the git top level, else the folder itself.
  * @param {string} [startDir] - folder to start from
- * @param {{git?: boolean}} [opts] - git: false skips the git call (hooks on the hot path)
+ * @param {{git?: boolean, env?: object}} [opts] - git: false skips the git call (hooks on the hot path)
  * @returns {string} absolute root
  */
 function findProjectRoot(startDir, opts = {}) {
+  const env = opts.env || process.env;
   const start = path.resolve(startDir || process.cwd());
-  const home = homeDir().toLowerCase();
+  // The home folder's ~/.oap holds global data, not a project.
+  const homes = new Set([homeDir().toLowerCase(), path.resolve(os.homedir()).toLowerCase()]);
   for (let dir = start; ; dir = path.dirname(dir)) {
-    // The home folder's ~/.oap holds global data, not a project.
-    if (dir.toLowerCase() !== home && fs.existsSync(path.join(dir, PLUGIN_DIR))) return dir;
+    if (!homes.has(dir.toLowerCase()) && fs.existsSync(path.join(dir, '.oap'))) return dir;
     if (path.dirname(dir) === dir) break;
+  }
+  if (env.CLAUDE_PROJECT_DIR) {
+    const p = path.resolve(env.CLAUDE_PROJECT_DIR);
+    if ((start.toLowerCase() + path.sep).startsWith(p.toLowerCase() + path.sep)) return p;
   }
   if (opts.git !== false) {
     const res = spawnSync('git', ['-C', start, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', timeout: 5000 });
     if (res.status === 0 && res.stdout.trim()) return path.resolve(res.stdout.trim());
   }
   return start;
+}
+
+/**
+ * Add .oap/ to .git/info/exclude (local only; the project's .gitignore is not touched), as the other OAP plugins do.
+ * @param {string} root - project root
+ * @returns {boolean} true if the line was added
+ */
+function ensureExcluded(root) {
+  const gitDir = path.join(root, '.git');
+  try {
+    if (!fs.statSync(gitDir).isDirectory()) return false;
+  } catch {
+    return false;
+  }
+  const file = path.join(gitDir, 'info', 'exclude');
+  const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  if (existing.split(/\r?\n/).some((l) => ['.oap/', '.oap'].includes(l.trim()))) return false;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(file, `${existing && !existing.endsWith('\n') ? '\n' : ''}.oap/\n`, 'utf8');
+  return true;
 }
 
 /**
@@ -162,10 +188,11 @@ function saveProfile(profile, opts = {}) {
   const { data, error } = readJson(file);
   if (error) throw new Error(error);
   writeFileAtomic(file, `${JSON.stringify({ ...(data || {}), profile }, null, 2)}\n`);
+  if (opts.project) ensureExcluded(opts.root);
   return file;
 }
 
 module.exports = {
-  PROFILES, DEFAULTS, PLUGIN_DIR, homeDir, globalConfigPath, projectConfigPath, findProjectRoot, loadConfig,
+  PROFILES, DEFAULTS, PLUGIN_DIR, homeDir, globalConfigPath, projectConfigPath, findProjectRoot, ensureExcluded, loadConfig,
   validateConfig, mergeConfig, saveProfile,
 };

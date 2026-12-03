@@ -47,3 +47,9 @@ test('a stricter config denies instead of asking', () => {
   const cfg = { ...DEFAULTS, safety: { ...DEFAULTS.safety, destructive: 'deny' } };
   assert.strictEqual(sh('git reset --hard', cfg).decision, 'deny');
 });
+
+test('remote commands to Odoo.sh hosts are left to the oap-browser guard', () => {
+  assert.strictEqual(sh('ssh 123456@proj-staging-1.dev.odoo.com "cd ~/src/user && git checkout -- ."'), null);
+  assert.strictEqual(sh('ssh u@proj.dev.odoo.com "psql -c \\"DELETE FROM x;\\""'), null);
+  assert.strictEqual(sh('ssh admin@db.example.org "rm -rf /var/lib/data"').decision, 'ask');
+});

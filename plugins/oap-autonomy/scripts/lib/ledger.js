@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic, readFileStable } = require('./fsatomic');
-const { PLUGIN_DIR } = require('./config');
+const { PLUGIN_DIR, ensureExcluded } = require('./config');
 
 const CRITERION_STATUS = ['pending', 'done', 'failed', 'n/a'];
 const NEEDS = ['user', 'credentials', 'external'];
@@ -40,7 +40,9 @@ function loadGoal(root) {
  */
 function saveGoal(root, goal, opts = {}) {
   if (opts.touch !== false) goal.updated_at = new Date().toISOString();
+  const first = !fs.existsSync(path.dirname(goalPath(root)));
   writeFileAtomic(goalPath(root), `${JSON.stringify(goal, null, 2)}\n`);
+  if (first) ensureExcluded(root);
 }
 
 /**
@@ -114,7 +116,9 @@ function openCriteria(goal) {
  * @returns {string} signature (max 160 chars)
  */
 function failureSignature(text) {
-  return String(text || '').split(/\r?\n/).find((l) => l.trim()) ?.toLowerCase()
+  // Claude Code starts Bash errors with "Exit code N": the first other line says what failed.
+  const lines = String(text || '').split(/\r?\n/).filter((l) => l.trim());
+  return (lines.find((l) => !/^exit code -?\d+$/i.test(l.trim())) || lines[0])?.toLowerCase()
     .replace(/[a-z]:[\\/][^\s'"]*|\/[^\s'"]*\/[^\s'"]*/gi, '<path>')
     .replace(/0x[0-9a-f]+|\b[0-9a-f]{7,}\b/g, '<id>')
     .replace(/\d+(\.\d+)?/g, '<n>')

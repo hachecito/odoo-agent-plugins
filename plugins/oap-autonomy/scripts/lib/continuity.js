@@ -38,7 +38,6 @@ function pendingWork(goal, run) {
   const fingerprint = JSON.stringify([
     goal ? goal.updated_at : null,
     goal ? goal.criteria.map((c) => `${c.id}:${c.status}`) : null,
-    goal ? goal.last_failure || null : null,
     run ? run.fingerprint : null,
   ]);
   return { lines, fingerprint };
@@ -109,10 +108,19 @@ function decideStop(event, ctx) {
     st.no_progress = st.last_fingerprint === fingerprint ? st.no_progress + 1 : 0;
     st.last_fingerprint = fingerprint;
     goalChanged = true;
+    const statuses = JSON.stringify(goal.criteria.map((c) => c.status));
+    const fails = goal.last_failure ? (goal.failures[goal.last_failure] || {}).count || 0 : 0;
     let stall = null;
     if (maxMinutes && minutes > maxMinutes) stall = `the time budget of ${maxMinutes} min is used up`;
     else if (st.continuations >= k.max_continuations) stall = `it reached ${k.max_continuations} automatic continuations`;
     else if (st.no_progress >= k.max_no_progress) stall = `nothing changed in the last ${st.no_progress} attempts to finish`;
+    // The same error again after the change-strategy warning, with no criterion progress: an error loop.
+    else if (st.warned_failure === goal.last_failure && fails > st.warned_count && st.warned_criteria === statuses) {
+      stall = `the same error keeps repeating (${goal.last_failure}, ${fails} times)`;
+    }
+    if (!stall && fails >= k.max_same_failure && st.warned_failure !== goal.last_failure) {
+      Object.assign(st, { warned_failure: goal.last_failure, warned_count: fails, warned_criteria: statuses });
+    }
     if (stall) {
       // One last turn to explain; the next stop ends it and archives the goal as stalled.
       goal.status = 'stalled';
