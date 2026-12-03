@@ -23,6 +23,7 @@ Claude Code plugins that take an Odoo task from start to finish: code and tests,
 | [oap-squad](plugins/oap-squad/README.md) | Squad of autonomous agents that runs a documented task end to end: plans, implements, tests, fixes, consults an advisor and writes the report. Requires `oap-browser`. |
 | [oap-memory](plugins/oap-memory/README.md) | Shared memory of the other plugins: project memory, task summaries and global knowledge with indexed search, automatic promotion and safeguards. Installed automatically as a dependency. |
 | [oap-docker](plugins/oap-docker/README.md) | Local Odoo environments on Docker for tests: restores an Odoo.sh backup or creates an empty database, with the repo's modules and Enterprise; upgrades and tests modules; keeps or cleans up environments. Independent: the other plugins do not use it. |
+| [oap-autonomy](plugins/oap-autonomy/README.md) | Decision and continuity policy for long tasks, in any project: autonomy profiles, a decision engine that separates routine calls from human decisions, goal tracking that keeps the turn open until the acceptance criteria are met, loop guards and a human gate for destructive commands. Never grants permissions. Independent; enforces the continuity of `oap-browser`/`oap-squad` runs when installed with them. |
 
 ## Requirements
 
@@ -105,6 +106,16 @@ node <plugin>\scripts\config.js set-autonomy auto         # push to staging with
 node <plugin>\scripts\config.js set-autonomy yolo         # also Chrome, plugin scripts and ssh to staging without confirming
 ```
 
+### oap-autonomy: decide more, ask less, finish the task
+
+Once installed it works in every session (profile `balanced` by default). For a long task:
+
+```
+/oap-autonomy:goal Add e-mail notifications when a repair order is late, with tests
+```
+
+Claude writes checkable acceptance criteria, decides routine matters on its own, and the turn does not end while criteria are pending. Change the profile with `/oap-autonomy:mode set conservative|balanced|full-autonomy`.
+
 All plugins share the repo's `.oap/` folder (excluded from git): configuration, task state, task folders and the project memory.
 
 ## Updating
@@ -115,6 +126,7 @@ claude plugin update oap-browser@odoo-agent-plugins     # check claude plugin li
 claude plugin update oap-squad@odoo-agent-plugins
 claude plugin update oap-memory@odoo-agent-plugins         # installed on its own the first time, as a dependency
 claude plugin update oap-docker@odoo-agent-plugins     # only if you installed it
+claude plugin update oap-autonomy@odoo-agent-plugins   # only if you installed it
 ```
 
 ## Structure

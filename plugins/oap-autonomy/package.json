@@ -1,0 +1,10 @@
+{
+  "name": "oap-autonomy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Code plugin: autonomy profiles, decision engine and task continuity (no runtime dependencies).",
+  "scripts": {
+    "test": "node --test tests/decide.test.js tests/questions.test.js tests/safety.test.js tests/continuity.test.js tests/config.test.js tests/cli.test.js tests/integration.test.js"
+  },
+  "engines": { "node": ">=18" }
+}
