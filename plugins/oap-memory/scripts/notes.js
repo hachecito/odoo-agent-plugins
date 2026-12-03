@@ -59,7 +59,7 @@ function main() {
   const { root } = findRoot(opt(args, 'dir') || process.cwd());
   if (['add', 'remove', 'migrate-legacy'].includes(cmd)) ensureExcluded(root);
   if (cmd === 'migrate-legacy') {
-    // Old .claude/*-notes.json (odoosh-browser <= 0.3) into .oap/memory.md; used by "config.js migrate".
+    // Old .claude/*-notes.json (oap-browser <= 0.3) into .oap/memory.md; used by "config.js migrate".
     console.log(`Legacy notes converted: ${migrateLegacyNotes(root)}`);
     return;
   }

@@ -1,5 +1,5 @@
 'use strict';
-// Migration of the old memory (.oap/memory.md and odoo-squad task folders) to the knowledge store.
+// Migration of the old memory (.oap/memory.md and oap-squad task folders) to the knowledge store.
 // Dry-run writes nothing. Apply backs up, writes, verifies, reports and only then renames memory.md (never deletes).
 // Idempotent: every migrated note carries the hash of its original line; a second run skips what is already there.
 const fs = require('fs');
@@ -94,7 +94,7 @@ function noteEntry(note, stamp) {
 
 /**
  * Summary entry for an old task folder.
- * @param {string} tasksDir - .oap/odoo-squad/tasks
+ * @param {string} tasksDir - .oap/oap-squad/tasks
  * @param {{id: string, status: string, title: string}} task - index line
  * @param {string} stamp - migration timestamp
  * @returns {{data: object, body: string, legacy: string, file: string}} entry
@@ -118,7 +118,7 @@ function taskEntry(tasksDir, task, stamp) {
   const body = [
     `## Task\n${cut(taskText.replace(/^#.*$/m, ''), 1200)}`,
     findings ? `## Findings\n${cut(findings, 800)}` : '',
-    `## Files\n${files.join(', ')} in .oap/odoo-squad/tasks/${task.id}/`,
+    `## Files\n${files.join(', ')} in .oap/oap-squad/tasks/${task.id}/`,
   ].filter(Boolean).join('\n\n');
   return { data, body: `${body}\n`, legacy: data.legacy, file: path.join(dir, 'summary.md') };
 }

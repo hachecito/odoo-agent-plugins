@@ -25,9 +25,9 @@ const MEMORY = [
 function oldRepo() {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-migrate-'));
   const root = path.join(base, 'repo');
-  const tasks = path.join(root, '.oap', 'odoo-squad', 'tasks');
-  fs.mkdirSync(path.join(root, '.oap', 'odoosh-browser'), { recursive: true });
-  fs.writeFileSync(path.join(root, '.oap', 'odoosh-browser', 'config.json'), JSON.stringify({ staging_branch: 'stg' }));
+  const tasks = path.join(root, '.oap', 'oap-squad', 'tasks');
+  fs.mkdirSync(path.join(root, '.oap', 'oap-browser'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.oap', 'oap-browser', 'config.json'), JSON.stringify({ staging_branch: 'stg' }));
   fs.writeFileSync(path.join(root, '.oap', 'memory.md'), MEMORY);
   for (const [id, text, findings] of [
     ['20261112-exportar-kits', '# Exportar componentes de kits\n\nExportar los componentes de cada kit en el informe.\n', '- El informe usa read_group sin bom_line_ids\n'],
@@ -93,7 +93,7 @@ test('apply: backup, entries, task summaries, report, memory.md renamed; nothing
   assert.strictEqual(entries.length, 3);
   for (const words of ['test-tags', 'Host SSH', '6 minutos']) assert.match(run(r, 'knowledge.js', 'search', words).out, /project · observed/, words);
   for (const id of ['20261112-exportar-kits', '20261113-fix-lotes', '20261114-sin-indice']) {
-    assert.ok(fs.existsSync(path.join(oap, 'odoo-squad', 'tasks', id, 'summary.md')), id);
+    assert.ok(fs.existsSync(path.join(oap, 'oap-squad', 'tasks', id, 'summary.md')), id);
   }
   const out = run(r, 'knowledge.js', 'search', 'kits', '--scope', 'task').out;
   assert.match(out, /task · completed/);
@@ -145,7 +145,7 @@ test('notes.js keeps working after the migration (show, add, remove by number)',
 test('an old .claude notes file must be moved first', () => {
   const r = oldRepo();
   fs.mkdirSync(path.join(r.root, '.claude'), { recursive: true });
-  fs.writeFileSync(path.join(r.root, '.claude', 'odoosh-browser-notes.json'), JSON.stringify({ notes: [] }));
+  fs.writeFileSync(path.join(r.root, '.claude', 'oap-browser-notes.json'), JSON.stringify({ notes: [] }));
   const res = run(r, 'knowledge.js', 'migrate', '--apply');
   assert.strictEqual(res.status, 1);
   assert.match(res.out, /config\.js migrate/);

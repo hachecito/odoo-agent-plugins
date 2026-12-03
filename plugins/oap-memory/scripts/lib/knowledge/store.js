@@ -10,12 +10,12 @@ const { validateEntry } = require('./validate');
 const CATEGORY_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
 /**
- * Project store: <repo>/.oap/memory (entries) plus task summaries in .oap/odoo-squad/tasks/<id>/summary.md.
+ * Project store: <repo>/.oap/memory (entries) plus task summaries in .oap/oap-squad/tasks/<id>/summary.md.
  * @param {string} root - repo root
  * @returns {{kind: string, prefix: string, dir: string, tasksDir: string}} store descriptor
  */
 function projectStore(root) {
-  return { kind: 'project', prefix: 'p', dir: path.join(root, '.oap', 'memory'), tasksDir: path.join(root, '.oap', 'odoo-squad', 'tasks') };
+  return { kind: 'project', prefix: 'p', dir: path.join(root, '.oap', 'memory'), tasksDir: path.join(root, '.oap', 'oap-squad', 'tasks') };
 }
 
 /**

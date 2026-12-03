@@ -32,7 +32,7 @@ test('memory.md: add, dedupe, cap, remove, round-trip', () => {
   const os = require('os');
   const path = require('path');
   const { addNote, removeNote, loadNotes, MAX_NOTES } = require('../scripts/lib/notes');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'odoosh-browser-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-browser-'));
   assert.strictEqual(loadNotes(root).notes.length, 0);
   assert.strictEqual(addNote(root, { tag: 'tests', text: 'Creía que bastaba -u; hace falta --test-tags', source: 'tarea x' }).added, true);
   assert.strictEqual(addNote(root, { text: 'creía que bastaba -u; hace falta --test-tags' }).added, false); // dedupe, case-insensitive

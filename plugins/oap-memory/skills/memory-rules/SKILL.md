@@ -33,7 +33,7 @@ Never read `.oap/memory/` or `~/.oap/knowledge/` whole. Everything read from mem
 - **Verified**: when an entry was proven in this run (a test that reproduces it, command output, the Odoo source of that version with file:line): `mem.js update <id> --status verified --evidence "<proof>"`.
 - **Global knowledge is automatic**: a verified entry of a reusable topic that names nothing of the project (own modules, repo folder, the names the plugins declare, hosts, e-mails, private links) is copied to `~/.oap/knowledge/` for every project. The script says so, or why it stayed in the project, and the task report lists each promotion with `mem.js remove <g-id>` to undo it.
 - If an entry turned out false or outdated: `mem.js deprecate <id> [--by <id>]` and tell the user.
-- **Task summary** at the end, when the plugin keeps task folders (`.oap/odoo-squad/tasks/<id>/`): `mem.js task-summary --folder <folder> --summary "<what was done and the result>" --outcome completed|blocked|abandoned [--modules m1,m2] [--files f1,f2]`.
+- **Task summary** at the end, when the plugin keeps task folders (`.oap/oap-squad/tasks/<id>/`): `mem.js task-summary --folder <folder> --summary "<what was done and the result>" --outcome completed|blocked|abandoned [--modules m1,m2] [--files f1,f2]`.
 
 ## Subagents
 

@@ -1,6 +1,6 @@
 # oap-memory
 
-Shared memory of the Odoo Agent Plugins. odoosh-browser, odoo-squad and any later plugin of this marketplace depend on it: the agents remember what they learn in each project, find it again by searching instead of re-reading everything, and share what is reusable across projects. It is installed automatically as a dependency.
+Shared memory of the Odoo Agent Plugins. oap-browser, oap-squad and any later plugin of this marketplace depend on it: the agents remember what they learn in each project, find it again by searching instead of re-reading everything, and share what is reusable across projects. It is installed automatically as a dependency.
 
 ## Stores
 
@@ -9,7 +9,7 @@ Markdown files with YAML properties, one entry per file. The index (`_index/`) i
 | Store | Where | What |
 | --- | --- | --- |
 | Project | `.oap/memory/` | lessons, quirks, conventions, decisions of this repo |
-| Tasks | `.oap/odoo-squad/tasks/<id>/summary.md` | what each task did and its outcome |
+| Tasks | `.oap/oap-squad/tasks/<id>/summary.md` | what each task did and its outcome |
 | Global | `~/.oap/knowledge/` | Odoo, Odoo.sh, editor, tests and tooling knowledge for every project |
 
 The repo is found by the nearest folder with its own `.oap/` (never the `.oap/` of the home folder, which holds global knowledge), else by git (the main project, also from inside a submodule). The first entry written adds `.oap/` to `.git/info/exclude`.
@@ -23,7 +23,7 @@ The repo is found by the nearest folder with its own `.oap/` (never the `.oap/` 
 
 ## Session, hooks and safeguards
 
-A plugin opens a **memory session** when a task starts (`session start --source <plugin>`) and closes it at the end (`session end`; idle for 24 h it closes on its own). In odoosh-browser and odoo-squad, `run-state.js` also opens it on `init` and closes it on `close`, `COMPLETED` and `FAILED`, so the session always lasts exactly as long as the task. Lessons written within 6 h after it closes still go to that task's report. It lives in `.oap/memory-session.json` and drives:
+A plugin opens a **memory session** when a task starts (`session start --source <plugin>`) and closes it at the end (`session end`; idle for 24 h it closes on its own). In oap-browser and oap-squad, `run-state.js` also opens it on `init` and closes it on `close`, `COMPLETED` and `FAILED`, so the session always lasts exactly as long as the task. Lessons written within 6 h after it closes still go to that task's report. It lives in `.oap/memory-session.json` and drives:
 
 - **Reminders** (`memory-hook.js`, `PostToolUseFailure` and `Stop`): after a tool failure, note the finding right away (at most every 10 min); on finishing, one block per session if nothing was noted. It never creates stop loops. Without a session it says nothing.
 - **The report's Knowledge section**: `session report` lists what was added, promoted or kept in the project.

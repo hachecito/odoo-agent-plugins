@@ -16,7 +16,7 @@ const { addNote } = require('../scripts/lib/notes');
 function fixture(extra = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-memory-'));
   fs.mkdirSync(path.join(root, '.oap'), { recursive: true });
-  saveSession(root, { ...startSession(root, { source: 'odoosh-browser' }, Date.now() - 60000), ...extra });
+  saveSession(root, { ...startSession(root, { source: 'oap-browser' }, Date.now() - 60000), ...extra });
   return { root, deps: { findRoot: () => root } };
 }
 

@@ -70,7 +70,7 @@ test('declarations: invalid parts dropped; project names and Odoo version read f
   assert.deepStrictEqual(globalCategories(['odoo'], [d]), ['odoo', 'docker']);
   // The real plugins of this repo declare themselves (sibling folders).
   const sources = loadDeclarations({}, path.join(root, 'no-home')).map((x) => x.source);
-  for (const s of ['odoosh-browser', 'odoo-squad']) assert.ok(sources.includes(s), sources.join());
+  for (const s of ['oap-browser', 'oap-squad']) assert.ok(sources.includes(s), sources.join());
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -99,13 +99,13 @@ test('shared files are identical in every plugin that carries a copy', () => {
     const texts = plugins.map((p) => fs.readFileSync(path.join(PLUGINS, p, rel), 'utf8'));
     for (const t of texts) assert.strictEqual(t, texts[0], `${rel} differs between ${plugins.join(', ')}`);
   };
-  same(path.join('scripts', 'mem.js'), ['odoosh-browser', 'odoo-squad']);
-  same(path.join('scripts', 'lib', 'fsatomic.js'), ['oap-memory', 'odoosh-browser']);
-  same(path.join('scripts', 'lib', 'shell.js'), ['oap-memory', 'odoosh-browser']);
+  same(path.join('scripts', 'mem.js'), ['oap-browser', 'oap-squad']);
+  same(path.join('scripts', 'lib', 'fsatomic.js'), ['oap-memory', 'oap-browser']);
+  same(path.join('scripts', 'lib', 'shell.js'), ['oap-memory', 'oap-browser']);
 });
 
 test('mem.js finds oap-memory next to it, forwards commands and says so when it is missing', () => {
-  const mem = path.join(PLUGINS, 'odoosh-browser', 'scripts', 'mem.js');
+  const mem = path.join(PLUGINS, 'oap-browser', 'scripts', 'mem.js');
   // Isolated from a real marketplace install of oap-memory on this machine (it would win over the sibling).
   const noInstall = tmp();
   const where = spawnSync(process.execPath, [mem, '--where'], { encoding: 'utf8', env: { ...process.env, CLAUDE_CONFIG_DIR: noInstall, OAP_MEMORY: '' } });
@@ -124,8 +124,8 @@ test('mem.js finds oap-memory next to it, forwards commands and says so when it 
   fs.rmSync(base, { recursive: true, force: true });
 });
 
-test('no skill, agent or README still points to the old memory scripts of odoosh-browser', () => {
-  const stale = /odoosh-browser[\\/]scripts[\\/](knowledge|notes)\.js|oap (knowledge|notes)\b|oap\.js"? (knowledge|notes)\b/;
+test('no skill, agent or README still points to the old memory scripts of oap-browser', () => {
+  const stale = /oap-browser[\\/]scripts[\\/](knowledge|notes)\.js|oap (knowledge|notes)\b|oap\.js"? (knowledge|notes)\b/;
   const files = [];
   const walk = (dir) => {
     for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -134,7 +134,7 @@ test('no skill, agent or README still points to the old memory scripts of odoosh
       else if (/\.md$/.test(d.name)) files.push(p);
     }
   };
-  for (const p of ['odoosh-browser', 'odoo-squad', 'oap-memory']) walk(path.join(PLUGINS, p));
+  for (const p of ['oap-browser', 'oap-squad', 'oap-memory']) walk(path.join(PLUGINS, p));
   walk(path.join(PLUGINS, '..', 'docs'));
   files.push(path.join(PLUGINS, '..', 'README.md'));
   const hits = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').map((l, i) => [f, i + 1, l])).filter(([, , l]) => stale.test(l));
@@ -142,7 +142,7 @@ test('no skill, agent or README still points to the old memory scripts of odoosh
 });
 
 test('mem.js in a marketplace cache finds the newest oap-memory beside it, also with CLAUDE_CONFIG_DIR', () => {
-  const { locate } = require(path.join(PLUGINS, 'odoosh-browser', 'scripts', 'mem.js'));
+  const { locate } = require(path.join(PLUGINS, 'oap-browser', 'scripts', 'mem.js'));
   const base = tmp();
   const cache = path.join(base, 'cache', 'odoo-agent-plugins');
   const fake = (dir, version) => {
@@ -153,7 +153,7 @@ test('mem.js in a marketplace cache finds the newest oap-memory beside it, also 
   };
   fake(path.join(cache, 'oap-memory', '0.9.0'), '0.9.0');
   fake(path.join(cache, 'oap-memory', '1.2.0'), '1.2.0');
-  const here = path.join(cache, 'odoosh-browser', '0.14.0', 'scripts');
+  const here = path.join(cache, 'oap-browser', '0.14.0', 'scripts');
   assert.strictEqual(locate('1.0.0', {}, path.join(base, 'nohome'), here).dir, path.join(cache, 'oap-memory', '1.2.0', 'scripts'));
   assert.deepStrictEqual(locate('2.0.0', {}, path.join(base, 'nohome'), here), { dir: null, old: '1.2.0' });
   // installed_plugins.json read from CLAUDE_CONFIG_DIR.
@@ -171,11 +171,11 @@ test('declarations: found in the marketplace cache layout even without installed
   const mem = path.join(mkt, 'oap-memory', '1.0.0');
   fs.mkdirSync(path.join(mem, 'scripts', 'lib'), { recursive: true });
   for (const f of ['plugins.js']) fs.copyFileSync(path.join(__dirname, '..', 'scripts', 'lib', f), path.join(mem, 'scripts', 'lib', f));
-  for (const [v, decl] of [['0.13.0', null], ['0.14.0', { source: 'odoosh-browser', project_terms: [{ file: 'c.json', keys: ['k'] }] }]]) {
-    fs.mkdirSync(path.join(mkt, 'odoosh-browser', v), { recursive: true });
-    if (decl) fs.writeFileSync(path.join(mkt, 'odoosh-browser', v, 'memory.json'), JSON.stringify(decl));
+  for (const [v, decl] of [['0.13.0', null], ['0.14.0', { source: 'oap-browser', project_terms: [{ file: 'c.json', keys: ['k'] }] }]]) {
+    fs.mkdirSync(path.join(mkt, 'oap-browser', v), { recursive: true });
+    if (decl) fs.writeFileSync(path.join(mkt, 'oap-browser', v, 'memory.json'), JSON.stringify(decl));
   }
   const { loadDeclarations } = require(path.join(mem, 'scripts', 'lib', 'plugins.js'));
-  assert.deepStrictEqual(loadDeclarations({}, path.join(base, 'nohome')).map((d) => d.source), ['odoosh-browser']);
+  assert.deepStrictEqual(loadDeclarations({}, path.join(base, 'nohome')).map((d) => d.source), ['oap-browser']);
   fs.rmSync(base, { recursive: true, force: true });
 });

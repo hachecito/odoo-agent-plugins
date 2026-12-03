@@ -19,10 +19,10 @@ Claude Code plugins that take an Odoo task from start to finish: code and tests,
 
 | Plugin | Description |
 |---|---|
-| [odoosh-browser](plugins/odoosh-browser/README.md) | End-to-end Odoo tasks on an Odoo.sh staging branch: code and tests, commit, push with confirmation, build, logs and tests verification (Odoo.sh web editor with Claude in Chrome, or SSH) and a report with evidence. |
-| [odoo-squad](plugins/odoo-squad/README.md) | Squad of autonomous agents that runs a documented task end to end: plans, implements, tests, fixes, consults an advisor and writes the report. Requires `odoosh-browser`. |
+| [oap-browser](plugins/oap-browser/README.md) | End-to-end Odoo tasks on an Odoo.sh staging branch: code and tests, commit, push with confirmation, build, logs and tests verification (Odoo.sh web editor with Claude in Chrome, or SSH) and a report with evidence. |
+| [oap-squad](plugins/oap-squad/README.md) | Squad of autonomous agents that runs a documented task end to end: plans, implements, tests, fixes, consults an advisor and writes the report. Requires `oap-browser`. |
 | [oap-memory](plugins/oap-memory/README.md) | Shared memory of the other plugins: project memory, task summaries and global knowledge with indexed search, automatic promotion and safeguards. Installed automatically as a dependency. |
-| [odoo-local-env](plugins/odoo-local-env/README.md) | Local Odoo environments on Docker for tests: restores an Odoo.sh backup or creates an empty database, with the repo's modules and Enterprise; upgrades and tests modules; keeps or cleans up environments. Independent: the other plugins do not use it. |
+| [oap-docker](plugins/oap-docker/README.md) | Local Odoo environments on Docker for tests: restores an Odoo.sh backup or creates an empty database, with the repo's modules and Enterprise; upgrades and tests modules; keeps or cleans up environments. Independent: the other plugins do not use it. |
 
 ## Requirements
 
@@ -44,36 +44,36 @@ claude plugin install <plugin>@odoo-agent-plugins
 Set up **once per repo** of Odoo modules (asks for the Odoo.sh staging branch and checks Chrome, GitHub and SSH):
 
 ```
-/odoosh-browser:odoo-project-setup
+/oap-browser:setup
 ```
 
-### odoosh-browser: one agent, one task
+### oap-browser: one agent, one task
 
 When you want to follow a specific task closely:
 
 ```
-/odoosh-browser:odoo-task Fix the discount calculation in sale_custom and add a test
+/oap-browser:task Fix the discount calculation in sale_custom and add a test
 ```
 
 It writes code and tests, commits, pushes to staging (with confirmation), waits for the build, reads the logs, runs the tests on Odoo.sh and delivers a report with evidence.
 
-### odoo-squad: a team of agents, documented task
+### oap-squad: a team of agents, documented task
 
 When you want to delegate the whole task. Pass it an `.md` file (or a description):
 
 ```
-/odoo-squad:squad-run tasks/discounts.md
-/odoo-squad:squad-run "Add a 'customer reference' field to sale.order and show it in the list view"
+/oap-squad:run tasks/discounts.md
+/oap-squad:run "Add a 'customer reference' field to sale.order and show it in the list view"
 ```
 
-A planner, an implementer, a tester, a fixer, an advisor (most capable model, only for hard decisions) and a writer (message drafts) work on top of the same safeguards. Requires `odoosh-browser` installed.
+A planner, an implementer, a tester, a fixer, an advisor (most capable model, only for hard decisions) and a writer (message drafts) work on top of the same safeguards. Requires `oap-browser` installed.
 
-### odoo-local-env: a local Odoo on Docker
+### oap-docker: a local Odoo on Docker
 
 Only when you ask for it. Needs Docker (Docker Desktop on Windows/macOS) running:
 
 ```
-/odoo-local-env:local-env mount a local environment of this repo, Odoo 19, with the backup <path/to/backup.zip>
+/oap-docker:env mount a local environment of this repo, Odoo 19, with the backup <path/to/backup.zip>
 ```
 
 ## Memory: every task makes the next one faster
@@ -83,7 +83,7 @@ The agents remember what they learn, find it again by searching instead of re-re
 | Memory | Where | What it keeps |
 |---|---|---|
 | Project | `.oap/memory/` in each repo | lessons, quirks, conventions and decisions of that project |
-| Tasks | `.oap/odoo-squad/tasks/<id>/summary.md` | what each task did and how it ended |
+| Tasks | `.oap/oap-squad/tasks/<id>/summary.md` | what each task did and how it ended |
 | Global | `~/.oap/knowledge/` | Odoo, Odoo.sh, editor, tests and tooling knowledge for every project |
 
 - **Cheap to read**: at the start of a task the agent gets about 1,500 tokens with the project profile, the most relevant entries and similar past tasks, whatever the size of the memory. Entries are opened one by one, or one section at a time, only when needed. Nothing is loaded when Claude Code starts.
@@ -114,10 +114,10 @@ All plugins share the repo's `.oap/` folder (excluded from git): configuration, 
 
 ```powershell
 claude plugin marketplace update odoo-agent-plugins
-claude plugin update odoosh-browser@odoo-agent-plugins     # check claude plugin list --> new version
-claude plugin update odoo-squad@odoo-agent-plugins
+claude plugin update oap-browser@odoo-agent-plugins     # check claude plugin list --> new version
+claude plugin update oap-squad@odoo-agent-plugins
 claude plugin update oap-memory@odoo-agent-plugins         # installed on its own the first time, as a dependency
-claude plugin update odoo-local-env@odoo-agent-plugins     # only if you installed it
+claude plugin update oap-docker@odoo-agent-plugins     # only if you installed it
 ```
 
 ## Structure

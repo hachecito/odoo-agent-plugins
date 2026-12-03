@@ -388,7 +388,7 @@ function main() {
     const { parseEntry, serializeEntry } = require('./lib/knowledge/schema');
     const { writeFileAtomic } = require('./lib/fsatomic');
     const name = path.basename(String(one(flags, 'folder') || '').replace(/[\\/]+$/, ''));
-    if (!name) fail('task-summary needs --folder <.oap/odoo-squad/tasks/<id>>');
+    if (!name) fail('task-summary needs --folder <.oap/oap-squad/tasks/<id>>');
     const dir = safeJoin(stores.project.tasksDir, name);
     if (!fs.existsSync(path.join(dir, 'task.md'))) fail(`No task.md in ${dir}`);
     const outcome = one(flags, 'outcome') || 'completed';
@@ -410,14 +410,14 @@ function main() {
       modules: flags.modules ? many(flags, 'modules') : (prev.modules || []), files: flags.files ? many(flags, 'files') : (prev.files || []),
     };
     const body = one(flags, 'body-file') ? fs.readFileSync(path.resolve(one(flags, 'body-file')), 'utf8')
-      : `## Result\n${summary}\n\n## Files\n${docs.join(', ')} in .oap/odoo-squad/tasks/${name}/\n`;
+      : `## Result\n${summary}\n\n## Files\n${docs.join(', ')} in .oap/oap-squad/tasks/${name}/\n`;
     const problems = validateEntry(data, body);
     if (problems.length) fail(`Summary not written: ${problems.join(' ')}`);
     withLock(storeLock(stores.project), () => {
       writeFileAtomic(file, serializeEntry(data, body));
       loadIndex(stores.project, { locked: true });
     });
-    console.log(`Task summary ${data.id} (${outcome}) written to .oap/odoo-squad/tasks/${name}/summary.md`);
+    console.log(`Task summary ${data.id} (${outcome}) written to .oap/oap-squad/tasks/${name}/summary.md`);
   } else if (cmd === 'migrate') {
     const { planMigration, renderPlan, applyMigration, rollbackMigration, migrationLog, needsMigration } = require('./lib/knowledge/migrate');
     if (one(flags, 'needed')) {

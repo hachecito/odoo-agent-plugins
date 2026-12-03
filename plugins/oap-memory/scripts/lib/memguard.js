@@ -8,9 +8,9 @@ const ASK = 'ask';
 const DENY = 'deny';
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
 const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
-// Project memory, global knowledge and the old-format notes (current and odoosh-browser <= 0.3 names).
-const MEMORY_FILE = /(^|[\\/])\.oap[\\/]memory\.md$|(^|[\\/])\.oap[\\/](memory|knowledge)[\\/]|(^|[\\/])\.claude[\\/](odoosh-browser|odoo-agent)-notes\.json$/;
-const MEMORY_PATH = /\.oap[\\/](memory\.md|memory[\\/]|knowledge[\\/])|(odoosh-browser|odoo-agent)-notes\.json/;
+// Project memory, global knowledge and the old-format notes (current and oap-browser <= 0.3 names).
+const MEMORY_FILE = /(^|[\\/])\.oap[\\/]memory\.md$|(^|[\\/])\.oap[\\/](memory|knowledge)[\\/]|(^|[\\/])\.claude[\\/](oap-browser|odoo-agent)-notes\.json$/;
+const MEMORY_PATH = /\.oap[\\/](memory\.md|memory[\\/]|knowledge[\\/])|(oap-browser|odoo-agent)-notes\.json/;
 // Commands mentioning none of these words cannot touch the memory: the hook stays silent (it runs in every session).
 const RELEVANT = /\.oap|knowledge|notes|mem\.js|oap\.js/i;
 const WRITER_PROGRAMS = new Set(['tee', 'cp', 'mv', 'rm', 'del', 'copy', 'move', 'set-content', 'add-content', 'out-file', 'copy-item', 'move-item', 'remove-item', 'new-item', 'sc', 'ac', 'ni']);

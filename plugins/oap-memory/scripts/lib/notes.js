@@ -2,8 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 
-// Old-format project memory (.oap/memory.md) and the older JSON notes of odoosh-browser <= 0.3.
-const LEGACY_NOTES = ['.claude/odoosh-browser-notes.json', '.claude/odoo-agent-notes.json'];
+// Old-format project memory (.oap/memory.md) and the older JSON notes of oap-browser <= 0.3.
+const LEGACY_NOTES = ['.claude/oap-browser-notes.json', '.claude/odoo-agent-notes.json'];
 
 /**
  * Old-format memory file of a repo.

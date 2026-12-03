@@ -22,12 +22,12 @@ const sub = (command, o) => bash(command, { subagent: true, ...o });
 
 test('direct edits of the stores ask; reads and look-alike paths are free', () => {
   for (const f of ['C:\\repo\\.oap\\memory\\entries\\tests\\p-20261126-7f3a.md', '/home/u/.oap/knowledge/entries/odoo/g-20261126-aa10.md',
-    'C:/repo/.oap/memory/_index/catalog.jsonl', 'C:/repo/.oap/memory.md', 'C:/repo/.claude/odoosh-browser-notes.json']) {
+    'C:/repo/.oap/memory/_index/catalog.jsonl', 'C:/repo/.oap/memory.md', 'C:/repo/.claude/oap-browser-notes.json']) {
     assert.strictEqual(decide('Write', { file_path: f }), 'ask', f);
     assert.strictEqual(decide('Edit', { file_path: f }), 'ask', f);
   }
   assert.strictEqual(decide('Write', { file_path: 'C:\\repo\\.oap\\memoryx.md' }), null);
-  assert.strictEqual(decide('Write', { file_path: 'C:\\repo\\.oap\\odoosh-browser\\run.json' }), null);
+  assert.strictEqual(decide('Write', { file_path: 'C:\\repo\\.oap\\oap-browser\\run.json' }), null);
   assert.strictEqual(bash('cat .oap/memory/entries/tests/p-20261126-7f3a.md'), null);
   assert.strictEqual(bash('sed -n 1,20p .oap/memory.md'), null);
   assert.strictEqual(bash('sed -i s/a/b/ .oap/memory.md'), 'ask');
