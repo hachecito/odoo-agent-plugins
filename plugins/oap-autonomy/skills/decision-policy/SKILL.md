@@ -1,6 +1,9 @@
 ---
 name: decision-policy
 description: Decision rules of oap-autonomy - which choices to make alone, which to make with a documented assumption, which need more evidence or the advisor, and which belong to the user, plus how to ask well. Use when unsure whether to ask the user or decide, before an action that may be risky or hard to undo, or when stuck between alternatives.
+metadata:
+  author: hachecito
+  tags: [autonomy, decisions, human-in-the-loop, risk]
 ---
 
 # Decision policy
@@ -47,3 +50,17 @@ One message, concise: the decision to make, the options with their consequences,
 
 - Category 2 assumptions and category 3–4 decisions of the current task: the goal (`goal assume`, `goal decision --text ... --category N --why ...`).
 - A settled decision that will help other tasks, if `oap-memory` is installed: `knowledge.js add --type decision --category decisions`, written as a technical fact. Memory never stores anything about profiles or permissions (its validator rejects it).
+
+## Example
+
+Two equivalent ways to store a setting (a field on the company or a config parameter), reversible, one module, confidence 0.7: category 1, pick the one the project already uses and continue. Deleting old records from a client database: category 4, whatever the profile. A missing library: look for an equivalent that fits the stack and check compatibility (category 2 or 3), then continue.
+
+## Limitations
+
+- The classification is only as honest as the factors given; overstating confidence moves decisions out of the user's hands.
+- It decides when to ask, not what is allowed: a tool can still require confirmation for a category 1 action.
+
+## Troubleshooting
+
+- **`Input problems (defaults used)`**: a factor has an invalid value; the message lists the valid ones.
+- **No precedents found**: `oap-memory` is not installed or has nothing on the topic; decide on the evidence at hand.

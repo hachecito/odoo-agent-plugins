@@ -2,6 +2,9 @@
 name: goal
 description: Runs a multi-step task to completion against explicit acceptance criteria - opens a tracked goal, works through it deciding routine matters alone, records assumptions, and keeps going until every criterion is met or a real human decision is needed. Use when the user hands over a task to be finished end to end, or asks Claude to keep working until it is done.
 argument-hint: "<objective, or path to a task .md>"
+metadata:
+  author: hachecito
+  tags: [autonomy, task-completion, acceptance-criteria, continuity]
 ---
 
 # Work a task to completion
@@ -51,3 +54,16 @@ When every criterion is `done` or `n/a`: `autonomy.js goal close --status comple
 Report briefly: the outcome first, then what was done, the evidence per criterion, the assumptions you made, and anything left unverified. Keep it proportionate to the task; no padding.
 
 If `oap-memory` is installed and a category 3–4 decision was settled in a way that helps future tasks, record it as a technical fact (`knowledge.js add --type decision --category decisions ...`); assumptions stay in the goal.
+
+## Limitations
+
+- Criteria are only as good as their wording: a criterion that cannot be checked with evidence will stall the goal.
+- The stop hook acts per session; a second session in the same repo does not continue this goal.
+- With the plugin switched off (`/oap-autonomy:mode off`) the goal is still recorded but nothing keeps the turn open.
+
+## Troubleshooting
+
+- **"A goal is already open"**: close it (`goal close --status completed|abandoned`) or start with `--replace`.
+- **"needs --evidence"**: `done` and `n/a` require the proof or the reason; add `--evidence "..."`.
+- **The turn ended with criteria pending ("Automatic continuation stops here")**: no criterion changed in several attempts, or the same error kept repeating. Tell the user what blocks it; after their answer, continue the same goal.
+- **"Cannot close as completed"**: some criteria are still `pending` or `failed`; finish them or mark them `n/a` with the reason.
