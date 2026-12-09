@@ -23,7 +23,7 @@ Claude Code plugins that take an Odoo task from start to finish: code and tests,
 | [oap-squad](plugins/oap-squad/README.md) | Squad of autonomous agents that runs a documented task end to end: plans, implements, tests, fixes, consults an advisor and writes the report. Requires `oap-browser`. |
 | [oap-memory](plugins/oap-memory/README.md) | Shared memory of the other plugins: project memory, task summaries and global knowledge with indexed search, automatic promotion and safeguards. Installed automatically as a dependency. |
 | [oap-docker](plugins/oap-docker/README.md) | Local Odoo environments on Docker for tests: restores an Odoo.sh backup or creates an empty database, with the repo's modules and Enterprise; upgrades and tests modules; keeps or cleans up environments. Independent: the other plugins do not use it. |
-| [oap-autonomy](plugins/oap-autonomy/README.md) | Decision and continuity policy for long tasks, in any project: autonomy profiles, a decision engine that separates routine calls from human decisions, goal tracking that keeps the turn open until the acceptance criteria are met, loop guards and a human gate for destructive commands. Never grants permissions. Independent; enforces the continuity of `oap-browser`/`oap-squad` runs when installed with them. |
+| [oap-autonomy](plugins/oap-autonomy/README.md) | (BETA) Decision and continuity policy for long tasks, in any project: autonomy profiles, a decision engine that separates routine calls from human decisions, goal tracking that keeps the turn open until the acceptance criteria are met, loop guards and a human gate for destructive commands. Never grants permissions. Independent; enforces the continuity of `oap-browser`/`oap-squad` runs when installed with them. |
 
 ## Requirements
 
