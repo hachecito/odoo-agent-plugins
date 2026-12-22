@@ -25,6 +25,16 @@ Claude Code plugins that take an Odoo task from start to finish: code and tests,
 | [oap-docker](plugins/oap-docker/README.md) | Local Odoo environments on Docker for tests: restores an Odoo.sh backup or creates an empty database, with the repo's modules and Enterprise; upgrades and tests modules; keeps or cleans up environments. Independent: the other plugins do not use it. |
 | [oap-autonomy](plugins/oap-autonomy/README.md) | (BETA) Decision and continuity policy for long tasks, in any project: autonomy profiles, a decision engine that separates routine calls from human decisions, goal tracking that keeps the turn open until the acceptance criteria are met, loop guards and a human gate for destructive commands. Never grants permissions. Independent; enforces the continuity of `oap-browser`/`oap-squad` runs when installed with them. |
 
+## How it works
+
+<div align="center">
+
+<img src="docs/assets/architecture.png" alt="Architecture of Odoo Agent Plugins: you call oap-squad or oap-browser from Claude Code; oap-browser works on GitHub and an Odoo.sh staging branch through Claude in Chrome; oap-memory keeps project and global knowledge as Markdown files; oap-docker and oap-autonomy are independent" width="900">
+
+</div>
+
+You call `oap-squad` or `oap-browser` from Claude Code. `oap-squad` requires `oap-browser`, which commits and pushes to GitHub and works on the Odoo.sh staging branch through your logged-in Claude in Chrome session. Safeguards keep production out of reach. `oap-memory` is a dependency of both and keeps what they learn as Markdown files, optionally in an Obsidian vault. `oap-docker` and `oap-autonomy` are independent. The diagram was made with [stack-diagram](https://github.com/caru-ini/stack-diagram) (MIT); its HTML source is in [`docs/assets/src/`](docs/assets/src/architecture.html).
+
 ## Requirements
 
 - [Claude Code](https://code.claude.com/docs) and Node.js 18 or later.
