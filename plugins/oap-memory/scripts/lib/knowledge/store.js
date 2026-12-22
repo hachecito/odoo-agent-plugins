@@ -6,24 +6,76 @@ const crypto = require('crypto');
 const { writeFileAtomic, readFileStable, withLock } = require('../fsatomic');
 const { SCHEMA_VERSION, ID_RE, parseEntry, serializeEntry } = require('./schema');
 const { validateEntry } = require('./validate');
+const { resolveVault, missingMessage, homeOf } = require('../vault');
 
 const CATEGORY_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
 /**
- * Project store: <repo>/.oap/memory (entries) plus task summaries in .oap/oap-squad/tasks/<id>/summary.md.
+ * Project store: <repo>/.oap/memory (entries) plus task summaries in .oap/oap-squad/tasks/<id>/summary.md. A repo linked
+ * to an Obsidian vault keeps the entries in <vault>/<project>/ instead; its derived index and lock stay out of the vault,
+ * in <repo>/.oap/oap-memory/state/.
  * @param {string} root - repo root
- * @returns {{kind: string, prefix: string, dir: string, tasksDir: string}} store descriptor
+ * @param {object} [env] - environment variables
+ * @returns {{kind: string, prefix: string, dir: string, tasksDir: string, stateDir?: string, vault?: boolean}} store descriptor
  */
-function projectStore(root) {
+function projectStore(root, env = process.env) {
+  const v = resolveVault(root, env);
+  if (v && v.projectDir) {
+    if (v.missing) throw new Error(missingMessage(v));
+    return vaultProjectStore(root, v.projectDir, env);
+  }
   return { kind: 'project', prefix: 'p', dir: path.join(root, '.oap', 'memory'), tasksDir: path.join(root, '.oap', 'oap-squad', 'tasks') };
 }
 
 /**
- * Global store shared by every project: ~/.oap/knowledge (OAP_HOME overrides the home folder, e.g. in tests).
+ * Project store of a repo linked to a vault folder.
+ * @param {string} root - repo root
+ * @param {string} dir - <vault>/<project>
  * @param {object} [env] - environment variables
- * @returns {{kind: string, prefix: string, dir: string, tasksDir: null}} store descriptor
+ * @returns {object} store descriptor
+ */
+function vaultProjectStore(root, dir, env = process.env) {
+  return {
+    kind: 'project', prefix: 'p', dir, tasksDir: path.join(root, '.oap', 'oap-squad', 'tasks'),
+    stateDir: path.join(root, '.oap', 'oap-memory', 'state'), lockFile: vaultLock(dir, env), vault: true,
+  };
+}
+
+/**
+ * Lock of a vault folder. It is keyed on the folder, not on the repo, so two clones or worktrees linked to the same
+ * project folder take turns; the derived index stays per repo.
+ * @param {string} dir - store folder inside the vault
+ * @param {object} env - environment variables
+ * @returns {string} lock file path
+ */
+function vaultLock(dir, env) {
+  const key = path.resolve(dir);
+  const id = crypto.createHash('sha1').update(process.platform === 'win32' ? key.toLowerCase() : key).digest('hex').slice(0, 16);
+  return path.join(homeOf(env), '.oap', 'oap-memory', 'locks', `${id}.lock`);
+}
+
+/**
+ * Global store inside a vault.
+ * @param {string} dir - <vault>/_global
+ * @param {object} [env] - environment variables
+ * @returns {object} store descriptor
+ */
+function vaultGlobalStore(dir, env = process.env) {
+  return { kind: 'global', prefix: 'g', dir, tasksDir: null, stateDir: path.join(homeOf(env), '.oap', 'oap-memory', 'state-global'), lockFile: vaultLock(dir, env), vault: true };
+}
+
+/**
+ * Global store shared by every project: ~/.oap/knowledge (OAP_HOME overrides the home folder, e.g. in tests), or
+ * <vault>/_global once a vault is configured on this machine (index and lock stay in ~/.oap/oap-memory/state-global/).
+ * @param {object} [env] - environment variables
+ * @returns {{kind: string, prefix: string, dir: string, tasksDir: null, stateDir?: string, vault?: boolean}} store descriptor
  */
 function globalStore(env = process.env) {
+  const v = resolveVault(null, env);
+  if (v) {
+    if (v.missing) throw new Error(missingMessage(v));
+    return vaultGlobalStore(v.globalDir, env);
+  }
   return { kind: 'global', prefix: 'g', dir: path.join(env.OAP_HOME || os.homedir(), '.oap', 'knowledge'), tasksDir: null };
 }
 
@@ -158,7 +210,7 @@ function readEntryFile(file) {
  * @returns {string} lock path
  */
 function storeLock(store) {
-  return path.join(store.dir, '.lock');
+  return store.lockFile || path.join(store.stateDir || store.dir, '.lock');
 }
 
 /**
@@ -226,6 +278,6 @@ function cut(text, max) {
 }
 
 module.exports = {
-  projectStore, globalStore, today, newId, safeJoin, entryPath, listSources, sourcePath, findEntryFile,
+  projectStore, globalStore, vaultProjectStore, vaultGlobalStore, today, newId, safeJoin, entryPath, listSources, sourcePath, findEntryFile,
   readEntryFile, storeLock, ensureStore, writeEntry, deleteEntry, withLock, hashText, cut, CATEGORY_RE,
 };

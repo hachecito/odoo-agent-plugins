@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Stop / PostToolUseFailure hook: nudges the agent to record findings while a memory session is open.
+// Stop / PostToolUseFailure hook: nudges the agent to record findings while a memory session is open,
+// and in any session of a repo linked to an Obsidian vault.
 const { decide } = require('./lib/memory-hook');
 const { findOapRoot } = require('./lib/root');
 

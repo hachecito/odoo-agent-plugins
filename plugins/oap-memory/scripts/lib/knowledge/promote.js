@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { tokenize, loadIndex } = require('./index');
 const { globalProblems } = require('./validate');
+const { withoutRelated } = require('./schema');
 const { today, newId, storeLock, writeEntry, findEntryFile, readEntryFile, withLock } = require('./store');
 
 const SIMILAR = 0.6;
@@ -107,7 +108,7 @@ function projectTerms(root, declared = []) {
  * @returns {{promoted?: string, merged?: string, skipped?: string[]}} outcome
  */
 function promote(globalStore, data, body, ctx) {
-  const problems = globalProblems(data, body, ctx);
+  const problems = globalProblems(data, withoutRelated(body), ctx);
   if (problems.length) return { skipped: problems };
   return withLock(storeLock(globalStore), () => {
     const { rows } = loadIndex(globalStore, { locked: true });
@@ -136,7 +137,7 @@ function promote(globalStore, data, body, ctx) {
 }
 
 /**
- * Global version of a project entry: only public evidence, and the body's Evidence section (which names the
+ * Global version of a project entry: only public evidence, no links to project entries, and the body's Evidence section (which names the
  * project's tasks) rewritten from it.
  * @param {object} data - project entry data
  * @param {string} body - project entry body
@@ -145,7 +146,7 @@ function promote(globalStore, data, body, ctx) {
  */
 function publicVersion(data, body, extra) {
   const evidence = [...new Set([...(data.evidence || []).filter((e) => PUBLIC_EVIDENCE.test(String(e))), ...extra])];
-  const text = `${body.replace(/(^|\n)## Evidence\n[\s\S]*?(?=\n## |\s*$)/, '').trimEnd()}\n\n## Evidence\n${evidence.map((e) => `- ${e}`).join('\n')}\n`;
+  const text = `${withoutRelated(body).replace(/(^|\n)## Evidence\n[\s\S]*?(?=\n## |\s*$)/, '').trimEnd()}\n\n## Evidence\n${evidence.map((e) => `- ${e}`).join('\n')}\n`;
   return { evidence, body: text };
 }
 
@@ -159,7 +160,7 @@ function publicVersion(data, body, extra) {
  * @returns {{updated?: string, skipped?: string[], missing?: boolean}} outcome
  */
 function updateGlobalCopy(globalStore, gid, data, body, ctx) {
-  const problems = globalProblems(data, body, ctx);
+  const problems = globalProblems(data, withoutRelated(body), ctx);
   if (problems.length) return { skipped: problems };
   return withLock(storeLock(globalStore), () => {
     const file = findEntryFile(globalStore, gid);
@@ -167,7 +168,7 @@ function updateGlobalCopy(globalStore, gid, data, body, ctx) {
     if (!existing) return { missing: true };
     const pub = publicVersion(data, body, existing.data.evidence || []);
     writeEntry(globalStore, {
-      ...existing.data, title: data.title, summary: data.summary, type: data.type, category: data.category, tags: data.tags,
+      ...existing.data, title: data.title, summary: data.summary, type: data.type, category: data.category, tags: data.tags, keywords: data.keywords || [],
       odoo_versions: data.odoo_versions, evidence: pub.evidence, updated: today(),
     }, pub.body);
     loadIndex(globalStore, { locked: true });

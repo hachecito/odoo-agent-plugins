@@ -1,5 +1,5 @@
 'use strict';
-const { SCHEMA_VERSION, SCOPES, STATUSES, TYPES, GLOBAL_CATEGORIES, ID_RE } = require('./schema');
+const { SCHEMA_VERSION, SCOPES, STATUSES, TYPES, GLOBAL_CATEGORIES, PROJECT_TYPES, ID_RE } = require('./schema');
 
 // Memory may hold any Odoo knowledge (access rights, install hooks, skipped tests...), but never text aimed at the
 // plugin's own safeguards: its branch config, autonomy, the guard, or skipping confirmations and rules.
@@ -78,6 +78,9 @@ function validateEntry(data, body) {
   else if (data.id && ID_RE.test(data.id) && data.id[0] !== data.scope[0]) p.push('id prefix must match the scope (g/p/t).');
   if (typeof data.category !== 'string' || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(data.category)) p.push('category must be lowercase letters, digits or dashes (max 32).');
   if (!Array.isArray(data.tags) || data.tags.some((t) => !/^[\w.-]{1,32}$/.test(String(t)))) p.push('tags must be a list of 1-32 characters (letters, digits, . _ -).');
+  // Optional: entries written before 1.2.0 have none.
+  const kw = data.keywords;
+  if (kw !== undefined && (!Array.isArray(kw) || kw.length > 12 || kw.some((k) => !String(k).trim() || String(k).length > 60))) p.push('keywords must be a list of at most 12 search terms (max 60 characters each).');
   if (!Array.isArray(data.odoo_versions) || data.odoo_versions.some((v) => !/^\d{1,2}\.\d$/.test(String(v)))) p.push('odoo_versions must be a list like ["17.0", "18.0"] ([] = any).');
   if (!STATUSES.includes(data.status)) p.push(`status must be one of: ${STATUSES.join(', ')}.`);
   if (typeof data.summary !== 'string' || !data.summary.trim() || data.summary.length > 400) p.push('summary is required (max 400 characters).');
@@ -88,7 +91,7 @@ function validateEntry(data, body) {
   }
   if (!isDate(data.created) || !isDate(data.updated)) p.push('created and updated must be dates (YYYY-MM-DD).');
   if (data.schema_version !== SCHEMA_VERSION) p.push(`schema_version must be ${SCHEMA_VERSION}.`);
-  const text = [data.title, data.summary, ...(data.evidence || []), body].filter(Boolean).join('\n');
+  const text = [data.title, data.summary, ...(Array.isArray(kw) ? kw : []), ...(data.evidence || []), body].filter(Boolean).join('\n');
   // A task summary quotes the client's request, which is data about that task and never promoted: only the
   // secret check applies to it. Lessons and knowledge also get the policy check.
   const reason = (data.scope === 'task' ? null : policyReason(text)) || secretReason(text);
@@ -108,8 +111,8 @@ function globalProblems(data, body, ctx = {}) {
   const p = [];
   if (data.status !== 'verified') p.push('only verified entries are promoted.');
   if (!(ctx.globalCategories || GLOBAL_CATEGORIES).includes(data.category)) p.push(`category "${data.category}" is project-specific.`);
-  if (data.type === 'task' || data.type === 'decision' || data.type === 'config') p.push(`type "${data.type}" is project-specific.`);
-  const text = [data.title, data.summary, ...(data.tags || []), body].filter(Boolean).join('\n');
+  if (PROJECT_TYPES.includes(data.type)) p.push(`type "${data.type}" is project-specific.`);
+  const text = [data.title, data.summary, ...(data.tags || []), ...(data.keywords || []), body].filter(Boolean).join('\n');
   for (const [re, what] of GLOBAL_PATTERNS) if (re.test(text)) p.push(`it contains ${what}.`);
   for (const url of text.match(/https?:\/\/[^\s)>\]"']+/g) || []) {
     if (!PUBLIC_URL_RE.test(url)) p.push(`it links outside public documentation (${url}).`);

@@ -21,7 +21,7 @@ Claude Code plugins that take an Odoo task from start to finish: code and tests,
 |---|---|
 | [oap-browser](plugins/oap-browser/README.md) | End-to-end Odoo tasks on an Odoo.sh staging branch: code and tests, commit, push with confirmation, build, logs and tests verification (Odoo.sh web editor with Claude in Chrome, or SSH) and a report with evidence. |
 | [oap-squad](plugins/oap-squad/README.md) | Squad of autonomous agents that runs a documented task end to end: plans, implements, tests, fixes, consults an advisor and writes the report. Requires `oap-browser`. |
-| [oap-memory](plugins/oap-memory/README.md) | Shared memory of the other plugins: project memory, task summaries and global knowledge with indexed search, automatic promotion and safeguards. Installed automatically as a dependency. |
+| [oap-memory](plugins/oap-memory/README.md) | Shared memory of the other plugins: project memory, task summaries and global knowledge with indexed search, automatic promotion and safeguards; optionally kept in an Obsidian vault. Installed automatically as a dependency. |
 | [oap-docker](plugins/oap-docker/README.md) | Local Odoo environments on Docker for tests: restores an Odoo.sh backup or creates an empty database, with the repo's modules and Enterprise; upgrades and tests modules; keeps or cleans up environments. Independent: the other plugins do not use it. |
 | [oap-autonomy](plugins/oap-autonomy/README.md) | (BETA) Decision and continuity policy for long tasks, in any project: autonomy profiles, a decision engine that separates routine calls from human decisions, goal tracking that keeps the turn open until the acceptance criteria are met, loop guards and a human gate for destructive commands. Never grants permissions. Independent; enforces the continuity of `oap-browser`/`oap-squad` runs when installed with them. |
 
@@ -96,11 +96,22 @@ The agents remember what they learn, find it again by searching instead of re-re
 
 Details in the [oap-memory README](plugins/oap-memory/README.md).
 
+### Memory in an Obsidian vault (optional)
+
+By default the memory is in hidden folders (`.oap/memory/` in each repo and `~/.oap/knowledge/`). To have all of it in one folder you can browse, search and graph in [Obsidian](https://obsidian.md), link it to a vault, repo by repo. It follows the [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) layout (an `index.md` and a `log.md` next to the entries), and needs no extra server or plugin. The project memory of a repo moves only when you link that repo. The global knowledge is one per machine: once you set the vault up (`vault init`), every repo on the machine reads and writes it in the vault's `_global/` folder, linked or not.
+
+```
+/oap-memory:setup          in the repo: asks for the vault folder (once per machine) and the project name
+```
+
+It copies what you already have (the old folders are kept as `*.pre-vault-<date>` backups), writes the memory instructions into the repo's git-ignored `CLAUDE.local.md` and, if you agree, turns off Claude Code's own auto memory for that repo so there is one memory. Start a new session afterwards, and open the vault folder in Obsidian (*Open folder as vault*). Install, layout, rollback and limits: [Obsidian vault](plugins/oap-memory/README.md#obsidian-vault-optional) in the oap-memory README.
+
 ### Utilities (PowerShell)
 
 ```powershell
 node <plugin>\scripts\mem.js search "picking lots"        # search project and global memory (mem.js of any plugin)
 node <plugin>\scripts\mem.js stats                        # what the memory holds
+node <plugin>\scripts\mem.js vault status                  # is this repo linked to an Obsidian vault?
 node <plugin>\scripts\config.js validate                  # repo configuration
 node <plugin>\scripts\config.js set-autonomy auto         # push to staging without confirming (production stays denied)
 node <plugin>\scripts\config.js set-autonomy yolo         # also Chrome, plugin scripts and ssh to staging without confirming

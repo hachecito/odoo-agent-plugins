@@ -57,6 +57,28 @@ test('root: nearest project .oap, never the home .oap; else the git superproject
   }
 });
 
+test('ensureExcluded works in a linked git worktree, where .git is a file', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'oap-wt-'));
+  try {
+    const git = (cwd, ...args) => spawnSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' });
+    const main = path.join(base, 'main');
+    fs.mkdirSync(main);
+    git(main, 'init', '-q');
+    git(main, 'commit', '-q', '--allow-empty', '-m', 'x');
+    const wt = path.join(base, 'wt');
+    const add = git(main, 'worktree', 'add', '-q', '-b', 'side', wt);
+    assert.strictEqual(add.status, 0, add.stderr);
+    assert.ok(fs.statSync(path.join(wt, '.git')).isFile());
+    assert.strictEqual(ensureExcluded(wt, 'CLAUDE.local.md'), true);
+    assert.strictEqual(ensureExcluded(wt, 'CLAUDE.local.md'), false);
+    assert.match(fs.readFileSync(path.join(main, '.git', 'info', 'exclude'), 'utf8'), /^CLAUDE\.local\.md$/m);
+    fs.writeFileSync(path.join(wt, 'CLAUDE.local.md'), 'x');
+    assert.strictEqual(git(wt, 'status', '--porcelain').stdout.trim(), '');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test('declarations: invalid parts dropped; project names and Odoo version read from the files they point to', () => {
   assert.strictEqual(normalize({ source: 'Bad Name' }), null);
   const d = normalize({ source: 'x-env', global_categories: ['docker', 'Bad Cat'], project_terms: [{ file: '../outside.json', keys: ['a'] }, { file: '.oap/x/config.json', keys: ['db_name'] }] });

@@ -1,6 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { evaluate } = require('../scripts/lib/memguard');
@@ -14,7 +16,7 @@ const { evaluate } = require('../scripts/lib/memguard');
  */
 function decide(tool, input, o = {}) {
   const event = { tool_name: tool, tool_input: input, cwd: process.cwd(), ...(o.subagent ? { agent_id: 'a1' } : {}) };
-  const r = evaluate(event, { sessionActive: () => o.active !== false });
+  const r = evaluate(event, { sessionActive: () => o.active !== false, vault: null });
   return r ? r.decision : null;
 }
 const bash = (command, o) => decide('Bash', { command }, o);
@@ -71,4 +73,35 @@ test('hook entry: silent on unrelated or broken input, JSON decision otherwise',
   }
   const r = run(JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/r/.oap/memory/entries/x/p-1.md' } }));
   assert.strictEqual(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, 'ask');
+});
+
+test('vault commands: a subagent cannot link or unlink during a session, but may read the status', () => {
+  assert.strictEqual(sub('node knowledge.js vault link --project demo'), 'deny');
+  assert.strictEqual(sub('node mem.js vault unlink'), 'deny');
+  assert.strictEqual(sub('node knowledge.js vault status'), null);
+  assert.strictEqual(bash('node knowledge.js vault link --project demo'), null);
+});
+
+test('vault pages: edits ask when the vault is configured, own notes in the vault are free', () => {
+  const v = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'oap-guard-')));
+  fs.mkdirSync(path.join(v, 'demo'));
+  fs.writeFileSync(path.join(v, 'demo', '.oap-project.json'), '{}');
+  const sep = path.sep;
+  const at = (...p) => evaluate({ tool_name: 'Edit', tool_input: { file_path: [v, ...p].join(sep) }, cwd: process.cwd() }, { sessionActive: () => false, vault: v });
+  assert.strictEqual(at('demo', 'entries', 'odoo', 'p-20261126-7f3a.md').decision, 'ask');
+  assert.strictEqual(at('_global', 'index.md').decision, 'ask');
+  assert.strictEqual(at('Personal', 'ideas.md'), null);
+  const shell = evaluate({ tool_name: 'Bash', tool_input: { command: `echo x > "${[v, 'demo', 'entries', 'odoo', 'p-1.md'].join(sep)}"` }, cwd: process.cwd() }, { sessionActive: () => false, vault: v });
+  assert.strictEqual(shell && shell.decision, 'ask');
+});
+
+test('Git Bash paths (/c/...) in a shell command reach the vault check on Windows', { skip: process.platform !== 'win32' }, () => {
+  const v = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'oap-guard-')));
+  fs.mkdirSync(path.join(v, 'demo'));
+  fs.writeFileSync(path.join(v, 'demo', '.oap-project.json'), '{}');
+  const bashPath = `/${v[0].toLowerCase()}/${v.slice(3).split(path.sep).join('/')}`;
+  const run = (command) => evaluate({ tool_name: 'Bash', tool_input: { command }, cwd: process.cwd() }, { sessionActive: () => false, vault: v });
+  const r = run(`echo x > ${bashPath}/demo/entries/odoo/p-1.md`);
+  assert.strictEqual(r && r.decision, 'ask');
+  assert.strictEqual(run(`echo x > ${bashPath}/Personal/ideas.md`), null);
 });

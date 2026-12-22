@@ -5,15 +5,53 @@
 const SCHEMA_VERSION = 1;
 const SCOPES = ['global', 'project', 'task'];
 const STATUSES = ['observed', 'verified', 'deprecated'];
-const TYPES = ['gotcha', 'solution', 'behavior', 'pattern', 'procedure', 'decision', 'config', 'task'];
+const TYPES = ['gotcha', 'solution', 'behavior', 'pattern', 'procedure', 'decision', 'config', 'requirement', 'feedback', 'reference', 'task'];
+// Types that only make sense in their project: never promoted to global knowledge.
+const PROJECT_TYPES = ['task', 'decision', 'config', 'requirement', 'feedback', 'reference'];
 // Categories that may be promoted to global knowledge; any other category stays in its project.
 const GLOBAL_CATEGORIES = ['odoo', 'odoo-sh', 'editor', 'tests', 'tooling', 'migration', 'debugging'];
 const FIELD_ORDER = [
-  'id', 'title', 'type', 'scope', 'category', 'tags', 'odoo_versions', 'status', 'summary',
+  'id', 'title', 'type', 'scope', 'category', 'tags', 'keywords', 'odoo_versions', 'status', 'summary',
   'evidence', 'superseded_by', 'promoted_to', 'no_promote', 'source', 'created', 'updated', 'schema_version',
 ];
-const LIST_FIELDS = new Set(['tags', 'odoo_versions', 'evidence']);
+const LIST_FIELDS = new Set(['tags', 'keywords', 'odoo_versions', 'evidence']);
+// A wiki link to an entry, as Obsidian writes it: [[p-20261126-7f3a]] or [[p-20261126-7f3a|Title]].
+const LINK_RE = /\[\[([gp]-\d{8}-[0-9a-f]{4,8})(?:\|[^\]]*)?\]\]/g;
+const RELATED_RE = /(^|\n)## Related\n[\s\S]*?(?=\n## |\s*$)/;
 const ID_RE = /^[gpt]-\d{8}-[0-9a-f]{4,8}$/;
+
+/**
+ * Ids of the entries a body links to.
+ * @param {string} body - Markdown body
+ * @returns {string[]} ids, without repetitions
+ */
+function linksOf(body) {
+  return [...new Set([...String(body || '').matchAll(LINK_RE)].map((m) => m[1]))];
+}
+
+/**
+ * Body without its Related section (its titles belong to other entries).
+ * @param {string} body - Markdown body
+ * @returns {string} body
+ */
+function withoutRelated(body) {
+  return String(body || '').replace(RELATED_RE, '$1');
+}
+
+/**
+ * Add links to the Related section of a body; the ones it already has anywhere are left alone.
+ * @param {string} body - Markdown body
+ * @param {Array<{id: string, title: string}>} targets - entries to link
+ * @returns {string} body
+ */
+function addRelated(body, targets) {
+  const have = new Set(linksOf(body));
+  const lines = targets.filter((t) => !have.has(t.id)).map((t) => `- [[${t.id}|${t.title.replace(/[[\]|]/g, ' ').trim()}]]`);
+  if (!lines.length) return body;
+  const m = body.match(RELATED_RE);
+  if (m) return body.replace(m[0], () => `${m[0].trimEnd()}\n${lines.join('\n')}`);
+  return `${body.trimEnd()}${body.trim() ? '\n\n' : ''}## Related\n${lines.join('\n')}\n`;
+}
 
 /**
  * Strip a trailing " # comment" from an unquoted scalar.
@@ -103,6 +141,8 @@ function parseEntry(text) {
       data[key] = parseScalar(value);
     }
   }
+  // An editor such as Obsidian writes an emptied list property as a bare "key:": read it as an empty list.
+  for (const k of LIST_FIELDS) if (data[k] === null) data[k] = [];
   return { data, body: lines.slice(end + 1).join('\n').replace(/^\n+/, '') };
 }
 
@@ -164,6 +204,6 @@ function getSection(body, heading) {
 }
 
 module.exports = {
-  SCHEMA_VERSION, SCOPES, STATUSES, TYPES, GLOBAL_CATEGORIES, FIELD_ORDER, ID_RE,
+  linksOf, withoutRelated, addRelated, SCHEMA_VERSION, SCOPES, STATUSES, TYPES, PROJECT_TYPES, GLOBAL_CATEGORIES, FIELD_ORDER, ID_RE,
   parseEntry, serializeEntry, parseScalar, formatScalar, getSection,
 };
