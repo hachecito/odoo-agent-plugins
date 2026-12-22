@@ -5,13 +5,14 @@
 const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic, readFileStable, withLock } = require('../fsatomic');
-const { SCHEMA_VERSION } = require('./schema');
+const { SCHEMA_VERSION, linksOf, withoutRelated } = require('./schema');
 const { listSources, readEntryFile, storeLock } = require('./store');
 const { validateEntry } = require('./validate');
+const { writeViews } = require('./views');
 
 // Bump when the catalog row format or the tokenizer changes: a different version forces a full rebuild.
-const INDEX_VERSION = 1;
-const FIELD_WEIGHTS = { title: 3, tags: 3, summary: 2, body: 1 };
+const INDEX_VERSION = 2;
+const FIELD_WEIGHTS = { title: 3, tags: 3, keywords: 3, summary: 2, body: 1 };
 const STOPWORDS = new Set((
   'a al algo como con de del el en es esta este esto la las lo los no o para pero por que se si sin su sus un una uno y ya '
   + 'an and are as at be but by for from has have if in into is it its not of on or so than that the then there these this '
@@ -19,7 +20,24 @@ const STOPWORDS = new Set((
 ).split(' '));
 
 /**
- * Split text into search terms: lowercase, no accents; dotted or underscored names are kept whole and also split.
+ * Reduce a word to a rough root, so plurals and verb forms find each other (lot/lots, import/importing/imported,
+ * validate/validation). It only has to be consistent between entries and queries; the root need not be a real word.
+ * @param {string} w - lowercase word without accents
+ * @returns {string} root, or the word itself when it is short or holds digits
+ */
+function stem(w) {
+  if (w.length < 4 || /\d/.test(w)) return w;
+  let r = w.replace(/ies$/, 'y');
+  if (!/(ss|us|is)$/.test(r)) r = r.replace(/(es|s)$/, '');
+  r = r.replace(/(ation|ating|ated|ate|at)$/, 'at');
+  if (!/eed$/.test(r)) r = r.replace(/(ing|ed)$/, '');
+  r = r.replace(/([bdgmnprt])\1$/, '$1').replace(/e$/, '');
+  return r.length < 3 ? w : r;
+}
+
+/**
+ * Split text into search terms: lowercase, no accents, roots of words (see stem); dotted or underscored names are
+ * kept whole and also split.
  * @param {string} text - text
  * @returns {string[]} terms (with repetitions)
  */
@@ -31,13 +49,13 @@ function tokenize(text) {
     if (!tok) continue;
     const parts = tok.split(/[._]+/).filter(Boolean);
     if (parts.length > 1) out.push(tok);
-    for (const p of parts) if (p.length > 1 && !STOPWORDS.has(p)) out.push(p);
+    for (const p of parts) if (p.length > 1 && !STOPWORDS.has(p)) out.push(stem(p));
   }
   return out;
 }
 
 /**
- * Weighted term frequencies of an entry (title and tags count 3, summary 2, body 1).
+ * Weighted term frequencies of an entry (title, tags and keywords count 3, summary 2, body 1).
  * @param {object} data - frontmatter
  * @param {string} body - Markdown body
  * @returns {{tf: object, len: number}} term -> weight, and total weight
@@ -53,8 +71,9 @@ function termFrequencies(data, body) {
   };
   add(data.title, FIELD_WEIGHTS.title);
   add((data.tags || []).join(' '), FIELD_WEIGHTS.tags);
+  add((data.keywords || []).join(' '), FIELD_WEIGHTS.keywords);
   add(data.summary, FIELD_WEIGHTS.summary);
-  add(body, FIELD_WEIGHTS.body);
+  add(withoutRelated(body), FIELD_WEIGHTS.body);
   return { tf, len };
 }
 
@@ -81,6 +100,8 @@ function rowFor(src) {
     updated: data.updated, superseded_by: data.superseded_by || null, promoted_to: data.promoted_to || null,
     path: src.rel, len, tf,
   };
+  const links = linksOf(body).filter((id) => id !== data.id);
+  if (links.length) row.links = links;
   if (data.outcome) row.outcome = data.outcome;
   return { row };
 }
@@ -130,7 +151,7 @@ function sameMap(a, b) {
  * @returns {{catalog: string, manifest: string}} absolute paths
  */
 function indexFiles(store) {
-  const dir = path.join(store.dir, '_index');
+  const dir = path.join(store.stateDir || store.dir, '_index');
   return { catalog: path.join(dir, 'catalog.jsonl'), manifest: path.join(dir, 'manifest.json') };
 }
 
@@ -193,6 +214,10 @@ function loadIndex(store, opts = {}) {
     }
   }
   const rebuild = () => {
+    // Catalog before this rebuild (for log.md): read now, the new one replaces it below. Null when there is none to
+    // compare with (first use, another clone, a new index version).
+    const previous = store.vault ? current || readIndex(store) : null;
+    const before = previous ? previous.rows : null;
     const prev = new Map(((current && current.rows) || []).map((r) => [r.path, r]));
     const prevFiles = (current && current.manifest.files) || {};
     const rows = [];
@@ -218,9 +243,11 @@ function loadIndex(store, opts = {}) {
     }
     writeFileAtomic(f.catalog, rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''));
     writeManifest(rows.length, files, invalid);
+    // A store in an Obsidian vault also gets its index.md and log.md refreshed from what changed.
+    if (store.vault && changed > 0) writeViews(store, before, rows, new Date().toISOString().slice(0, 10));
     return { rows, invalid, changed };
   };
   return opts.locked ? rebuild() : withLock(storeLock(store), rebuild);
 }
 
-module.exports = { tokenize, termFrequencies, loadIndex, readIndex, indexFiles, INDEX_VERSION };
+module.exports = { stem, tokenize, termFrequencies, loadIndex, readIndex, indexFiles, INDEX_VERSION };

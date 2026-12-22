@@ -75,22 +75,31 @@ function findRoot(startDir) {
 }
 
 /**
- * Add .oap/ to .git/info/exclude (local exclusion; the client's .gitignore is not touched).
+ * Add a line (.oap/ by default) to .git/info/exclude (local exclusion; the client's .gitignore is not touched).
+ * Works in a linked worktree too, where the file is the one of the main repository, shared by all its worktrees.
  * @param {string} root - repo root
+ * @param {string} [entry] - line to add
  * @returns {boolean} true if the line was added
  */
-function ensureExcluded(root) {
+function ensureExcluded(root, entry = '.oap/') {
   const gitDir = path.join(root, '.git');
+  let file;
   try {
-    if (!fs.statSync(gitDir).isDirectory()) return false;
+    // In a linked worktree .git is a file; git says where the shared info/exclude is.
+    if (fs.statSync(gitDir).isDirectory()) file = path.join(gitDir, 'info', 'exclude');
+    else {
+      const rel = git(root, ['rev-parse', '--git-path', 'info/exclude']);
+      if (!rel) return false;
+      file = path.resolve(root, rel);
+    }
   } catch {
     return false;
   }
-  const file = path.join(gitDir, 'info', 'exclude');
   const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  if (existing.split(/\r?\n/).some((l) => ['.oap/', '.oap'].includes(l.trim()))) return false;
+  const bare = entry.replace(/\/$/, '');
+  if (existing.split(/\r?\n/).some((l) => [entry, bare].includes(l.trim()))) return false;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.appendFileSync(file, `${existing && !existing.endsWith('\n') ? '\n' : ''}.oap/\n`, 'utf8');
+  fs.appendFileSync(file, `${existing && !existing.endsWith('\n') ? '\n' : ''}${entry}\n`, 'utf8');
   return true;
 }
 

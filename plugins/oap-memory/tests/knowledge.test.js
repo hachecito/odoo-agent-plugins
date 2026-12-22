@@ -7,7 +7,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { serializeEntry, SCHEMA_VERSION } = require('../scripts/lib/knowledge/schema');
 const { projectStore, globalStore, newId, safeJoin, writeEntry, entryPath } = require('../scripts/lib/knowledge/store');
-const { tokenize, loadIndex, indexFiles } = require('../scripts/lib/knowledge/index');
+const { stem, tokenize, loadIndex, indexFiles } = require('../scripts/lib/knowledge/index');
 const { search, formatResults, context } = require('../scripts/lib/knowledge/search');
 
 const CLI = path.join(__dirname, '..', 'scripts', 'knowledge.js');
@@ -50,9 +50,10 @@ function cli(r, ...args) {
   return { status: res.status, out: `${res.stdout}${res.stderr}` };
 }
 
-test('tokenize: lowercase, no accents, technical names kept whole, stopwords out', () => {
+test('tokenize: lowercase, no accents, word roots, technical names kept whole, stopwords out', () => {
   const t = tokenize('Validación del stock.move con _compute_amount en la Ubicación');
-  for (const w of ['validacion', 'stock.move', 'stock', 'move', 'compute_amount', 'compute', 'amount', 'ubicacion']) assert.ok(t.includes(w), w);
+  for (const w of ['stock.move', 'compute_amount']) assert.ok(t.includes(w), w);
+  for (const w of ['validacion', 'stock', 'move', 'compute', 'amount', 'ubicacion']) assert.ok(t.includes(stem(w)), w);
   for (const w of ['del', 'la', 'en', 'con']) assert.ok(!t.includes(w), w);
 });
 

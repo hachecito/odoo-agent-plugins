@@ -8,7 +8,7 @@
     {
       "name": "oap-memory",
       "source": "./plugins/oap-memory",
-      "description": "Shared memory for the other plugins: project memory, task summaries and global knowledge with indexed search and safeguards."
+      "description": "Shared memory for the other plugins: project memory, task summaries and global knowledge with indexed search and safeguards, optionally kept in an Obsidian vault."
     },
     {
       "name": "oap-browser",
